@@ -1,6 +1,6 @@
 # Reforma Contábil
 
-**Abrir o app:** https://reformacontabil.com.br/
+**Abrir o app:** https://reformacontabil.app.br/
 
 App simples para o celular, para a transição da Reforma Tributária (CBS a partir de 01/01/2027).
 
