@@ -1,0 +1,11 @@
+{
+  "name": "reforma-facil",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ferramentas simples para a transição da Reforma Tributária (CBS/IBS). Sem dependências.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "tabela": "node scripts/converter-tabela.js"
+  }
+}

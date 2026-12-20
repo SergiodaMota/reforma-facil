@@ -1,0 +1,299 @@
+// Funções puras: sem DOM, sem armazenamento, sem rede.
+// Tudo calcula com precisão total; o arredondamento é só para exibir.
+import { CONFIG } from "./config.js";
+
+/* ------------------------------------------------------------------ */
+/* Números e formatação                                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Converte texto digitado em número. Aceita vírgula ou ponto como decimal,
+ * separador de milhar, "R$" e espaços. Retorna NaN se não for um número.
+ *   "1.234,56" → 1234.56   "1234,56" → 1234.56   "1234.56" → 1234.56
+ *   "R$ 10,00" → 10        "1.234" → 1234        "abc" → NaN
+ */
+export function parseValor(entrada) {
+  if (typeof entrada === "number") return Number.isFinite(entrada) ? entrada : NaN;
+  if (entrada == null) return NaN;
+  let s = String(entrada).trim().replace(/R\$/gi, "").replace(/[\s\u00a0]/g, "");
+  let negativo = false;
+  if (/^\(.*\)$/.test(s)) { negativo = true; s = s.slice(1, -1); } // (1.234,56) estilo contábil
+  if (s.startsWith("-")) { negativo = !negativo; s = s.slice(1); }
+  if (s === "" || !/^[\d.,]+$/.test(s)) return NaN;
+
+  const ultimaVirgula = s.lastIndexOf(",");
+  const ultimoPonto = s.lastIndexOf(".");
+  if (ultimaVirgula >= 0 && ultimoPonto >= 0) {
+    // O separador que aparece por último é o decimal.
+    if (ultimaVirgula > ultimoPonto) s = s.replace(/\./g, "").replace(",", ".");
+    else s = s.replace(/,/g, "");
+  } else if (ultimaVirgula >= 0) {
+    const partes = s.split(",");
+    if (partes.length > 2) s = partes.join(""); // 1,234,567 → milhar
+    else s = s.replace(",", ".");
+  } else if (ultimoPonto >= 0) {
+    const partes = s.split(".");
+    if (partes.length > 2) s = partes.join(""); // 1.234.567 → milhar
+    else if (partes[1].length === 3 && partes[0].length >= 1 && partes[0] !== "0") s = partes.join(""); // 1.234 → 1234
+  }
+  if (!/^\d*\.?\d+$|^\d+\.?$/.test(s)) return NaN;
+  const n = Number(s);
+  if (!Number.isFinite(n)) return NaN;
+  return negativo ? -n : n;
+}
+
+/** Arredonda "meio para cima" (0,005 → 0,01), sem erro de ponto flutuante. */
+export function arredondar(valor, casas = 2) {
+  if (!Number.isFinite(valor)) return NaN;
+  const sinal = valor < 0 ? -1 : 1;
+  const abs = Math.abs(valor);
+  // Notação exponencial evita 1.005 * 100 = 100.49999...
+  const r = Math.round(Number(abs.toPrecision(15) + "e" + casas));
+  return sinal * Number(r + "e-" + casas) + 0; // + 0 elimina -0
+}
+
+function agruparMilhar(inteiro) {
+  return inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** 1234.5 → "1.234,50" */
+export function formatarNumero(valor, casas = 2) {
+  if (!Number.isFinite(valor)) return "—";
+  const r = arredondar(valor, casas);
+  const negativo = r < 0;
+  const [inteiro, decimal] = Math.abs(r).toFixed(casas).split(".");
+  return (negativo ? "-" : "") + agruparMilhar(inteiro) + (casas > 0 ? "," + decimal : "");
+}
+
+/** 1234.5 → "R$ 1.234,50" */
+export function formatarMoeda(valor) {
+  if (!Number.isFinite(valor)) return "—";
+  const r = arredondar(valor, 2);
+  return (r < 0 ? "-R$ " : "R$ ") + formatarNumero(Math.abs(r), 2);
+}
+
+/**
+ * Fração → percentual. 0.104 → "10,4%"; 0.0925 → "9,25%".
+ * Com fixo=true mantém as casas: 0.0028 → "0,28%".
+ */
+export function formatarPercentual(fracao, { casas = 2, fixo = false } = {}) {
+  if (!Number.isFinite(fracao)) return "—";
+  let txt = formatarNumero(fracao * 100, casas);
+  if (!fixo && txt.includes(",")) txt = txt.replace(/0+$/, "").replace(/,$/, "");
+  return txt + "%";
+}
+
+/** Valor com sinal explícito: "+ R$ 0,28" / "- R$ 1,00" */
+export function formatarMoedaComSinal(valor) {
+  if (!Number.isFinite(valor)) return "—";
+  const r = arredondar(valor, 2);
+  return (r < 0 ? "- " : "+ ") + formatarMoeda(Math.abs(r));
+}
+
+/** Percentual com sinal explícito: "+0,28%" */
+export function formatarPercentualComSinal(fracao) {
+  if (!Number.isFinite(fracao)) return "—";
+  const r = arredondar(fracao * 100, 2);
+  return (r < 0 ? "-" : "+") + formatarPercentual(Math.abs(r) / 100, { fixo: true });
+}
+
+/* ------------------------------------------------------------------ */
+/* Tela 1 — Preço novo                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * @param {number} precoAtual preço com PIS/Cofins embutido
+ * @param {"real"|"presumido"} regime
+ * @param {object} [opcoes]
+ * @param {number} [opcoes.pisCofins] alíquota personalizada (fração, ex.: 0.0925)
+ * @param {object} [opcoes.config] configuração (padrão: CONFIG)
+ */
+export function calcularPrecoNovo(precoAtual, regime = "real", opcoes = {}) {
+  const config = opcoes.config || CONFIG;
+  const aliqPisCofins = Number.isFinite(opcoes.pisCofins)
+    ? opcoes.pisCofins
+    : config.pisCofins[regime];
+  if (!Number.isFinite(aliqPisCofins)) throw new Error("Regime desconhecido: " + regime);
+
+  const liquido = precoAtual * (1 - aliqPisCofins);
+  const cbs = liquido * config.cbs;
+  const ibs = liquido * config.ibs;
+  const precoNovo = liquido + cbs + ibs;
+  const diferenca = precoNovo - precoAtual;
+  const diferencaPct = precoAtual !== 0 ? diferenca / precoAtual : 0;
+
+  return {
+    precoAtual, regime, aliqPisCofins,
+    aliqCbs: config.cbs, aliqIbs: config.ibs,
+    liquido, cbs, ibs, precoNovo, diferenca, diferencaPct
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Tela 2 — Crédito do estoque                                         */
+/* ------------------------------------------------------------------ */
+
+function limparCelula(c) {
+  let s = (c ?? "").trim();
+  if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) s = s.slice(1, -1).replace(/""/g, '"');
+  return s.trim();
+}
+
+/** Divide uma linha por TAB (colado do Excel) ou ";" (CSV), respeitando aspas. */
+export function dividirLinha(linha) {
+  const sep = linha.includes("\t") ? "\t" : ";";
+  const celulas = [];
+  let atual = "";
+  let dentroAspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const ch = linha[i];
+    if (ch === '"') {
+      if (dentroAspas && linha[i + 1] === '"') { atual += '""'; i++; continue; }
+      dentroAspas = !dentroAspas;
+      atual += ch;
+    } else if (ch === sep && !dentroAspas) {
+      celulas.push(atual); atual = "";
+    } else {
+      atual += ch;
+    }
+  }
+  celulas.push(atual);
+  return celulas.map(limparCelula);
+}
+
+/**
+ * Lê a lista colada/enviada. Colunas: Descrição | NCM | Valor total.
+ * A primeira linha é ignorada se a 3ª coluna não for número (cabeçalho).
+ * @returns {{itens: Array<{linha:number, descricao:string, ncm:string, valorTexto:string, valor:number|null, erro:string|null}>, cabecalhoIgnorado: boolean}}
+ */
+export function lerListaEstoque(texto) {
+  const linhas = String(texto ?? "").replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+  const itens = [];
+  let cabecalhoIgnorado = false;
+  let primeira = true;
+
+  linhas.forEach((bruta, i) => {
+    if (bruta.trim() === "") return;
+    const cel = dividirLinha(bruta);
+    if (cel.every((c) => c === "")) return;
+    const [descricao = "", ncm = "", valorTexto = ""] = cel;
+    const valor = parseValor(valorTexto);
+
+    if (primeira) {
+      primeira = false;
+      if (!Number.isFinite(valor)) { cabecalhoIgnorado = true; return; }
+    }
+
+    let erro = null;
+    if (cel.length < 3) erro = "Faltam colunas (esperado: Descrição, NCM, Valor)";
+    else if (!Number.isFinite(valor)) erro = "Valor não é um número";
+
+    itens.push({
+      linha: i + 1,
+      descricao,
+      ncm,
+      valorTexto,
+      valor: erro ? null : valor,
+      erro
+    });
+  });
+
+  return { itens, cabecalhoIgnorado };
+}
+
+/**
+ * @param {Array<{valor:number|null, erro:string|null}>} itens
+ * @param {Set<number>|number[]} marcados índices (posição no array) dos itens com direito
+ */
+export function calcularCreditoEstoque(itens, marcados, config = CONFIG) {
+  const conjunto = marcados instanceof Set ? marcados : new Set(marcados || []);
+  const pct = config.creditoEstoque;
+  let totalBase = 0;
+  let qtdMarcados = 0;
+  let qtdErros = 0;
+
+  const detalhes = itens.map((item, i) => {
+    const valido = !item.erro && Number.isFinite(item.valor);
+    if (!valido) { qtdErros++; return { ...item, marcado: false, credito: null }; }
+    const marcado = conjunto.has(i);
+    if (marcado) { totalBase += item.valor; qtdMarcados++; }
+    return { ...item, marcado, credito: item.valor * pct };
+  });
+
+  return {
+    percentual: pct,
+    totalBase,
+    totalCredito: totalBase * pct,
+    qtdMarcados,
+    qtdValidos: itens.length - qtdErros,
+    qtdTotal: itens.length,
+    qtdErros,
+    itens: detalhes
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Tela 3 — Achar o código                                             */
+/* ------------------------------------------------------------------ */
+
+/** Minúsculas, sem acento, espaços normalizados. */
+export function normalizarTexto(s) {
+  return String(s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Texto amigável da redução a partir dos percentuais (0–100). */
+export function descreverReducao(pRedIBS, pRedCBS) {
+  const ibs = Number(pRedIBS) || 0;
+  const cbs = Number(pRedCBS) || 0;
+  const fmt = (n) => formatarNumero(n, 2).replace(/,00$/, "").replace(/(,\d)0$/, "$1");
+  if (ibs === 100 && cbs === 100) return "Alíquota zero";
+  if (ibs === 0 && cbs === 0) return "Sem redução";
+  if (ibs === cbs) return `Redução de ${fmt(ibs)}%`;
+  return `Redução de ${fmt(ibs)}% no IBS e ${fmt(cbs)}% na CBS`;
+}
+
+/**
+ * Busca na tabela cClassTrib.
+ * - Só números: procura pelo código cClassTrib ou CST (exato primeiro, depois "começa com").
+ * - Palavras: todas precisam aparecer na descrição (sem acento, sem maiúsculas).
+ */
+export function buscarCodigos(tabela, termo, limite = 20) {
+  const t = normalizarTexto(termo);
+  if (!t || !Array.isArray(tabela)) return [];
+
+  const apenasNumeros = t.replace(/[\s.\-/]/g, "");
+  if (/^\d+$/.test(apenasNumeros)) {
+    const pontuar = (item) => {
+      const cc = String(item.cclasstrib ?? "");
+      const cst = String(item.cst ?? "");
+      if (cc === apenasNumeros) return 0;
+      if (cst === apenasNumeros) return 1;
+      if (cc.startsWith(apenasNumeros)) return 2;
+      if (cst.startsWith(apenasNumeros)) return 3;
+      if (cc.includes(apenasNumeros)) return 4;
+      return -1;
+    };
+    return tabela
+      .map((item, i) => ({ item, p: pontuar(item), i }))
+      .filter((x) => x.p >= 0)
+      .sort((a, b) => a.p - b.p || a.i - b.i)
+      .slice(0, limite)
+      .map((x) => x.item);
+  }
+
+  const palavras = t.split(" ").filter(Boolean);
+  const resultado = [];
+  for (const item of tabela) {
+    const alvo = item._busca ?? normalizarTexto(item.descricao);
+    if (palavras.every((p) => alvo.includes(p))) {
+      resultado.push(item);
+      if (resultado.length >= limite) break;
+    }
+  }
+  return resultado;
+}

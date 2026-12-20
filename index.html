@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Reforma Fácil</title>
+  <meta name="description" content="Preço novo com CBS/IBS, crédito do estoque e busca de cClassTrib. Funciona offline; nenhum dado sai do aparelho.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0F5132" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main id="app">
+
+    <!-- ===================== Tela inicial ===================== -->
+    <section id="tela-inicio" class="tela" data-titulo="Reforma Fácil">
+      <h1 class="titulo-app" tabindex="-1">Reforma Fácil</h1>
+      <nav class="menu" aria-label="Ferramentas">
+        <a class="botao botao-grande" href="#preco">Preço novo</a>
+        <a class="botao botao-grande" href="#estoque">Crédito do estoque</a>
+        <a class="botao botao-grande" href="#codigo">Achar o código</a>
+      </nav>
+      <footer class="rodape"><span data-versao-regras></span></footer>
+    </section>
+
+    <!-- ===================== Tela 1 — Preço novo ===================== -->
+    <section id="tela-preco" class="tela" data-titulo="Preço novo" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Preço novo</h1>
+
+      <div class="campo">
+        <label for="preco-atual">Preço atual (R$)</label>
+        <input id="preco-atual" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">
+        <p class="erro-campo" id="preco-erro" hidden>Digite só números, ex.: 1.234,56</p>
+      </div>
+
+      <fieldset class="campo alternar">
+        <legend>Regime atual</legend>
+        <div class="alternar-botoes">
+          <button type="button" data-regime="real" aria-pressed="true">Lucro Real</button>
+          <button type="button" data-regime="presumido" aria-pressed="false">Presumido</button>
+        </div>
+      </fieldset>
+
+      <details class="mais-opcoes">
+        <summary>Mais opções</summary>
+        <div class="campo">
+          <label for="pis-cofins-pers">PIS/Cofins personalizado — soma das alíquotas (%)</label>
+          <input id="pis-cofins-pers" type="text" inputmode="decimal" autocomplete="off">
+          <p class="ajuda" id="pis-cofins-ajuda"></p>
+          <p class="erro-campo" id="pis-cofins-erro" hidden>Digite um percentual entre 0 e 100.</p>
+        </div>
+      </details>
+
+      <div class="resultado" aria-live="polite">
+        <p class="resultado-rotulo">Preço novo</p>
+        <p class="resultado-numero" id="preco-novo">—</p>
+        <ul class="detalhes" id="preco-detalhes" hidden>
+          <li><span>Valor sem tributo</span> <strong id="preco-liquido"></strong></li>
+          <li><span id="preco-cbs-rotulo">CBS</span> <strong id="preco-cbs"></strong></li>
+          <li><span id="preco-ibs-rotulo">IBS</span> <strong id="preco-ibs"></strong></li>
+          <li><span>Diferença</span> <strong id="preco-diferenca"></strong></li>
+        </ul>
+      </div>
+
+      <p class="faixa-alerta" id="preco-alerta" role="status" hidden>
+        <strong>Atenção:</strong> aumento relevante — vale revisar créditos e margem com o cliente.
+      </p>
+      <p class="nota">Não considera créditos das compras, que podem reduzir o custo real.</p>
+
+      <div class="acoes" data-acoes="preco">
+        <button type="button" class="botao" data-acao="copiar">Copiar</button>
+        <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+        <button type="button" class="botao" data-acao="pdf">PDF</button>
+      </div>
+
+      <footer class="rodape"><span data-versao-regras></span></footer>
+    </section>
+
+    <!-- ===================== Tela 2 — Crédito do estoque ===================== -->
+    <section id="tela-estoque" class="tela" data-titulo="Crédito do estoque" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Crédito do estoque</h1>
+
+      <div class="campo">
+        <label for="estoque-texto">Colar lista <span class="rotulo-extra">(Descrição | NCM | Valor total)</span></label>
+        <textarea id="estoque-texto" rows="6" spellcheck="false" autocomplete="off"
+          placeholder="Copie as 3 colunas do Excel e cole aqui.&#10;Ex.: Parafuso inox&#9;7318.15.00&#9;1.234,56"></textarea>
+        <button type="button" class="botao botao-primario" id="estoque-ler">Ler lista</button>
+      </div>
+
+      <div class="campo">
+        <label for="estoque-arquivo">ou Enviar arquivo (.csv)</label>
+        <input id="estoque-arquivo" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain">
+      </div>
+
+      <p class="mensagem" id="estoque-mensagem" role="status" hidden></p>
+
+      <div id="estoque-area" hidden>
+        <div class="resultado resultado-fixo" aria-live="polite">
+          <p class="resultado-rotulo">Crédito total</p>
+          <p class="resultado-numero" id="estoque-total">R$ 0,00</p>
+          <p class="resultado-linha" id="estoque-resumo"></p>
+          <p class="resultado-linha texto-erro" id="estoque-erros" hidden></p>
+        </div>
+
+        <div class="campo">
+          <label for="estoque-cliente">Cliente <span class="rotulo-extra">(opcional, só aparece no PDF)</span></label>
+          <input id="estoque-cliente" type="text" autocomplete="off">
+        </div>
+
+        <p class="ajuda">Marque os itens com direito ao crédito presumido (ex.: adquiridos no regime cumulativo, com substituição tributária ou monofásicos). Confira a regra do regulamento da CBS.</p>
+
+        <div class="linha-botoes">
+          <button type="button" class="botao" id="estoque-marcar">Marcar todos</button>
+          <button type="button" class="botao" id="estoque-desmarcar">Desmarcar todos</button>
+        </div>
+
+        <div class="tabela-rolagem">
+          <table class="tabela-estoque">
+            <thead>
+              <tr>
+                <th scope="col"><span class="sr-only">Tem direito</span>☐</th>
+                <th scope="col">Descrição / NCM</th>
+                <th scope="col" class="num">Valor (R$)</th>
+                <th scope="col" class="num">Crédito (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="estoque-linhas"></tbody>
+          </table>
+        </div>
+
+        <div class="acoes" data-acoes="estoque">
+          <button type="button" class="botao" data-acao="copiar">Copiar</button>
+          <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+          <button type="button" class="botao" data-acao="pdf">PDF</button>
+        </div>
+
+        <button type="button" class="botao botao-perigo" id="estoque-limpar">Limpar tudo</button>
+      </div>
+
+      <footer class="rodape"><span data-versao-regras></span></footer>
+    </section>
+
+    <!-- ===================== Tela 3 — Achar o código ===================== -->
+    <section id="tela-codigo" class="tela" data-titulo="Achar o código" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Achar o código</h1>
+
+      <div class="campo">
+        <label for="codigo-busca">Digite um produto, serviço ou código</label>
+        <input id="codigo-busca" type="search" autocomplete="off" enterkeyhint="search">
+      </div>
+
+      <p class="faixa-alerta" id="codigo-exemplo" hidden>
+        <strong>Tabela de EXEMPLO.</strong> Ainda não foi carregada a tabela oficial de cClassTrib — veja o README para atualizar.
+      </p>
+      <p class="mensagem" id="codigo-mensagem" role="status" hidden></p>
+
+      <div id="codigo-resultados" class="cartoes"></div>
+
+      <div class="acoes" data-acoes="codigo" hidden>
+        <button type="button" class="botao" data-acao="copiar">Copiar tudo</button>
+        <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+        <button type="button" class="botao" data-acao="pdf">PDF</button>
+      </div>
+
+      <footer class="rodape">
+        <span data-versao-regras></span><br>
+        <span id="codigo-versao-tabela">Tabela cClassTrib: carregando…</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Conteúdo montado só na hora de imprimir/gerar PDF -->
+  <div id="impressao" aria-hidden="true"></div>
+
+  <noscript><p class="mensagem">Este app precisa de JavaScript ativado.</p></noscript>
+</body>
+</html>

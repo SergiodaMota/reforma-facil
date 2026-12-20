@@ -1,0 +1,609 @@
+// Reforma Fácil — navegação, telas, Copiar/WhatsApp/PDF.
+// Os cálculos ficam em calculos.js; as alíquotas, em config.js.
+import { CONFIG } from "./config.js";
+import {
+  parseValor, formatarMoeda, formatarNumero, formatarPercentual, formatarMoedaComSinal,
+  formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
+  calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao
+} from "./calculos.js";
+
+const $ = (sel, raiz = document) => raiz.querySelector(sel);
+const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
+  { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+));
+
+const NOMES_REGIME = { real: "Lucro Real", presumido: "Presumido" };
+const LIMITE_ALERTA = 0.03; // faixa amarela acima de 3%
+const AVISO_TEXTO = `Regras de ${CONFIG.versaoRegras} — sujeito a conferência.`;
+
+function dataHoraAgora() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} às ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function rodapeImpressao(extra = "") {
+  return `<p class="rodape-impressao">Gerado em ${esc(dataHoraAgora())} · Regras de ${esc(CONFIG.versaoRegras)}${extra ? " · " + esc(extra) : ""} · Ferramenta de apoio: confira antes de usar.</p>`;
+}
+
+/* =================================================================== */
+/* Armazenamento local (nada sai do aparelho)                           */
+/* =================================================================== */
+
+const armazenamento = {
+  ler(chave) {
+    try { return JSON.parse(localStorage.getItem(chave)); } catch { return null; }
+  },
+  gravar(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); return true; } catch { return false; }
+  },
+  apagar(chave) {
+    try { localStorage.removeItem(chave); } catch { /* sem acesso: ignora */ }
+  }
+};
+
+/* =================================================================== */
+/* Copiar / WhatsApp / PDF                                              */
+/* =================================================================== */
+
+async function copiarTexto(texto) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    }
+  } catch { /* cai no método alternativo */ }
+  // Alternativa para navegadores sem a API de área de transferência
+  const area = document.createElement("textarea");
+  area.value = texto;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  area.remove();
+  return ok;
+}
+
+function feedbackBotao(botao, texto) {
+  if (!botao.dataset.rotulo) botao.dataset.rotulo = botao.textContent;
+  clearTimeout(botao._timer);
+  botao.textContent = texto;
+  botao.classList.add("copiado");
+  botao._timer = setTimeout(() => {
+    botao.textContent = botao.dataset.rotulo;
+    botao.classList.remove("copiado");
+  }, 2000);
+}
+
+async function copiarComFeedback(botao, texto) {
+  if (!texto) { feedbackBotao(botao, "Nada a copiar"); return; }
+  const ok = await copiarTexto(texto);
+  feedbackBotao(botao, ok ? "Copiado!" : "Não copiou");
+}
+
+function abrirWhatsApp(texto) {
+  if (!texto) return;
+  window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank", "noopener");
+}
+
+// Cada tela informa: texto para copiar/WhatsApp e HTML para impressão.
+const telas = {};
+
+function telaAtual() {
+  const h = location.hash.replace("#", "");
+  return telas[h] ? h : "inicio";
+}
+
+function montarImpressao() {
+  const tela = telas[telaAtual()];
+  $("#impressao").innerHTML = tela && tela.impressao ? tela.impressao() : "";
+}
+
+function imprimir() {
+  montarImpressao();
+  window.print();
+}
+
+// Também monta a impressão se a pessoa usar o menu "Imprimir" do navegador.
+window.addEventListener("beforeprint", montarImpressao);
+
+document.addEventListener("click", (ev) => {
+  const botao = ev.target.closest("[data-acao]");
+  if (!botao) return;
+  const grupo = botao.closest("[data-acoes]");
+  const tela = grupo && telas[grupo.dataset.acoes];
+  if (!tela) return;
+  const acao = botao.dataset.acao;
+  if (acao === "copiar") copiarComFeedback(botao, tela.texto());
+  else if (acao === "whatsapp") {
+    const t = tela.texto();
+    if (t) abrirWhatsApp(t); else feedbackBotao(botao, "Nada a enviar");
+  } else if (acao === "pdf") imprimir();
+});
+
+/* =================================================================== */
+/* Navegação por hash: #preco, #estoque, #codigo                        */
+/* =================================================================== */
+
+function mostrarTela() {
+  const nome = telaAtual();
+  $$(".tela").forEach((s) => { s.hidden = s.id !== "tela-" + nome; });
+  const secao = $("#tela-" + nome);
+  document.title = nome === "inicio" ? "Reforma Fácil" : `${secao.dataset.titulo} — Reforma Fácil`;
+  window.scrollTo(0, 0);
+  const h1 = $("h1", secao);
+  if (h1 && document.readyState === "complete") h1.focus({ preventScroll: true });
+  if (telas[nome] && telas[nome].aoMostrar) telas[nome].aoMostrar();
+}
+
+window.addEventListener("hashchange", mostrarTela);
+
+/* =================================================================== */
+/* Tela 1 — Preço novo                                                  */
+/* =================================================================== */
+
+(function telaPreco() {
+  const inPreco = $("#preco-atual");
+  const inPers = $("#pis-cofins-pers");
+  const botoesRegime = $$("[data-regime]");
+  let regime = "real";
+  let ultimo = null; // último resultado válido
+
+  function aliquotaPersonalizada() {
+    const txt = inPers.value.trim();
+    if (!txt) { inPers.removeAttribute("aria-invalid"); $("#pis-cofins-erro").hidden = true; return undefined; }
+    const pct = parseValor(txt.replace("%", ""));
+    const valido = Number.isFinite(pct) && pct >= 0 && pct < 100;
+    inPers.setAttribute("aria-invalid", String(!valido));
+    $("#pis-cofins-erro").hidden = valido;
+    return valido ? pct / 100 : NaN;
+  }
+
+  function atualizarAjuda() {
+    $("#pis-cofins-ajuda").textContent =
+      `Deixe em branco para usar ${formatarPercentual(CONFIG.pisCofins[regime])} (${NOMES_REGIME[regime]}).`;
+    inPers.placeholder = formatarPercentual(CONFIG.pisCofins[regime]).replace("%", "");
+  }
+
+  function atualizar() {
+    const txt = inPreco.value.trim();
+    const preco = parseValor(txt);
+    const pers = aliquotaPersonalizada();
+    const precoValido = txt === "" || (Number.isFinite(preco) && preco >= 0);
+    inPreco.setAttribute("aria-invalid", String(!precoValido));
+    $("#preco-erro").hidden = precoValido;
+
+    if (txt === "" || !Number.isFinite(preco) || preco < 0 || Number.isNaN(pers)) {
+      ultimo = null;
+      $("#preco-novo").textContent = "—";
+      $("#preco-detalhes").hidden = true;
+      $("#preco-alerta").hidden = true;
+      return;
+    }
+
+    const r = calcularPrecoNovo(preco, regime, { pisCofins: pers });
+    r.personalizado = pers !== undefined;
+    ultimo = r;
+
+    $("#preco-novo").textContent = formatarMoeda(r.precoNovo);
+    $("#preco-liquido").textContent = formatarMoeda(r.liquido);
+    $("#preco-cbs-rotulo").textContent = `CBS (${formatarPercentual(r.aliqCbs)})`;
+    $("#preco-cbs").textContent = formatarMoeda(r.cbs);
+    $("#preco-ibs-rotulo").textContent = `IBS (${formatarPercentual(r.aliqIbs)})`;
+    $("#preco-ibs").textContent = formatarMoeda(r.ibs);
+    $("#preco-diferenca").textContent =
+      `${formatarMoedaComSinal(r.diferenca)} (${formatarPercentualComSinal(r.diferencaPct)})`;
+    $("#preco-detalhes").hidden = false;
+    $("#preco-alerta").hidden = !(r.diferencaPct > LIMITE_ALERTA);
+  }
+
+  function descricaoRegime(r) {
+    return r.personalizado
+      ? `${NOMES_REGIME[r.regime]}, PIS/Cofins ${formatarPercentual(r.aliqPisCofins)}`
+      : NOMES_REGIME[r.regime];
+  }
+
+  botoesRegime.forEach((b) => b.addEventListener("click", () => {
+    regime = b.dataset.regime;
+    botoesRegime.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    atualizarAjuda();
+    atualizar();
+  }));
+  inPreco.addEventListener("input", atualizar);
+  inPers.addEventListener("input", atualizar);
+
+  telas.preco = {
+    texto() {
+      const r = ultimo;
+      if (!r) return "";
+      return [
+        `Preço atual: ${formatarMoeda(r.precoAtual)} (${descricaoRegime(r)})`,
+        `Preço novo com CBS/IBS: ${formatarMoeda(r.precoNovo)}`,
+        `Valor sem tributo: ${formatarMoeda(r.liquido)} | CBS: ${formatarMoeda(r.cbs)} | IBS: ${formatarMoeda(r.ibs)}`,
+        AVISO_TEXTO
+      ].join("\n");
+    },
+    impressao() {
+      const r = ultimo;
+      if (!r) return `<h1>Preço novo com CBS/IBS</h1><p>Nenhum preço informado.</p>${rodapeImpressao()}`;
+      const linhas = [
+        ["Preço atual", formatarMoeda(r.precoAtual)],
+        ["Regime atual", NOMES_REGIME[r.regime]],
+        [`PIS/Cofins embutido${r.personalizado ? " (personalizado)" : ""}`, formatarPercentual(r.aliqPisCofins)],
+        ["Valor sem tributo", formatarMoeda(r.liquido)],
+        [`CBS (${formatarPercentual(r.aliqCbs)})`, formatarMoeda(r.cbs)],
+        [`IBS (${formatarPercentual(r.aliqIbs)})`, formatarMoeda(r.ibs)],
+        ["Preço novo", formatarMoeda(r.precoNovo)],
+        ["Diferença", `${formatarMoedaComSinal(r.diferenca)} (${formatarPercentualComSinal(r.diferencaPct)})`]
+      ];
+      return `
+        <h1>Preço novo com CBS/IBS</h1>
+        <p class="destaque">Preço novo: ${esc(formatarMoeda(r.precoNovo))}</p>
+        <table><tbody>${linhas.map(([a, b]) => `<tr><th>${esc(a)}</th><td class="num">${esc(b)}</td></tr>`).join("")}</tbody></table>
+        ${r.diferencaPct > LIMITE_ALERTA ? `<p class="aviso"><strong>Atenção:</strong> aumento relevante — vale revisar créditos e margem com o cliente.</p>` : ""}
+        <p><em>Cálculo: valor sem tributo = preço atual × (1 − PIS/Cofins); preço novo = valor sem tributo + CBS + IBS. Não considera créditos das compras, que podem reduzir o custo real.</em></p>
+        ${rodapeImpressao()}`;
+    }
+  };
+
+  atualizarAjuda();
+  atualizar();
+})();
+
+/* =================================================================== */
+/* Tela 2 — Crédito do estoque                                          */
+/* =================================================================== */
+
+(function telaEstoque() {
+  const CHAVE = "reformaFacil.estoque.v1";
+  const inTexto = $("#estoque-texto");
+  const inArquivo = $("#estoque-arquivo");
+  const inCliente = $("#estoque-cliente");
+  const tbody = $("#estoque-linhas");
+  const msg = $("#estoque-mensagem");
+
+  let estado = { texto: "", marcados: [], cliente: "" };
+  let itens = [];
+  let marcados = new Set();
+  let resultado = null;
+
+  function mensagem(texto, erro = false) {
+    msg.textContent = texto;
+    msg.classList.toggle("erro", erro);
+    msg.hidden = !texto;
+  }
+
+  function salvar() {
+    estado.marcados = Array.from(marcados);
+    estado.cliente = inCliente.value;
+    if (!armazenamento.gravar(CHAVE, estado)) {
+      mensagem("Atenção: não foi possível salvar no aparelho (memória cheia ou modo privado). A lista some se fechar o app.", true);
+    }
+  }
+
+  function recalcular() {
+    resultado = calcularCreditoEstoque(itens, marcados);
+    $("#estoque-total").textContent = formatarMoeda(resultado.totalCredito);
+    $("#estoque-resumo").textContent =
+      `${resultado.qtdMarcados} ${resultado.qtdMarcados === 1 ? "item marcado" : "itens marcados"} de ${resultado.qtdValidos} — base ${formatarMoeda(resultado.totalBase).replace(" ", "\u00a0")}`;
+    const e = $("#estoque-erros");
+    e.hidden = resultado.qtdErros === 0;
+    e.textContent = resultado.qtdErros === 1 ? "1 linha com problema" : `${resultado.qtdErros} linhas com problema`;
+  }
+
+  function linhaHtml(item, i) {
+    if (item.erro) {
+      return `<tr class="com-erro" data-i="${i}">
+        <td><input type="checkbox" disabled aria-label="Linha ${item.linha} com problema"></td>
+        <td>${esc(item.descricao) || "<em>(sem descrição)</em>"}${item.ncm ? `<span class="ncm">NCM ${esc(item.ncm)}</span>` : ""}<span class="motivo-erro">Linha ${item.linha}: ${esc(item.erro)}</span></td>
+        <td class="num">${esc(item.valorTexto) || "—"}</td>
+        <td class="num">—</td>
+      </tr>`;
+    }
+    const m = marcados.has(i);
+    return `<tr data-i="${i}"${m ? ' class="marcado"' : ""}>
+      <td><input type="checkbox" data-i="${i}"${m ? " checked" : ""} aria-label="Tem direito: ${esc(item.descricao || "linha " + item.linha)}"></td>
+      <td>${esc(item.descricao)}${item.ncm ? `<span class="ncm">NCM ${esc(item.ncm)}</span>` : ""}</td>
+      <td class="num">${formatarNumero(item.valor)}</td>
+      <td class="num">${m ? formatarNumero(item.valor * CONFIG.creditoEstoque) : "—"}</td>
+    </tr>`;
+  }
+
+  function renderizar() {
+    $("#estoque-area").hidden = itens.length === 0;
+    tbody.innerHTML = itens.map(linhaHtml).join("");
+    recalcular();
+  }
+
+  function atualizarLinha(i) {
+    const tr = tbody.querySelector(`tr[data-i="${i}"]`);
+    if (!tr) return;
+    const m = marcados.has(i);
+    tr.classList.toggle("marcado", m);
+    tr.querySelector("input").checked = m;
+    tr.lastElementChild.textContent = m ? formatarNumero(itens[i].valor * CONFIG.creditoEstoque) : "—";
+  }
+
+  function carregarTexto(texto, { marcadosSalvos = [], avisar = true } = {}) {
+    const r = lerListaEstoque(texto);
+    itens = r.itens;
+    marcados = new Set(marcadosSalvos.filter((i) => itens[i] && !itens[i].erro));
+    estado.texto = texto;
+    renderizar();
+    if (avisar) {
+      if (itens.length === 0) {
+        mensagem("Nenhum item encontrado. Cole 3 colunas: Descrição, NCM e Valor total.", true);
+      } else {
+        const erros = itens.filter((x) => x.erro).length;
+        mensagem(
+          `${itens.length} ${itens.length === 1 ? "linha lida" : "linhas lidas"}` +
+          (r.cabecalhoIgnorado ? " (cabeçalho ignorado)" : "") +
+          (erros ? `, ${erros} com problema (em vermelho).` : ".") +
+          " Agora marque os itens com direito."
+        );
+      }
+    }
+  }
+
+  function importar(texto) {
+    if (marcados.size > 0 &&
+        !confirm("Isso substitui a lista atual e desmarca todos os itens. Continuar?")) return;
+    carregarTexto(texto);
+    salvar();
+  }
+
+  async function lerArquivo(arquivo) {
+    const buffer = await arquivo.arrayBuffer();
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+    } catch {
+      // CSV salvo pelo Excel no Windows costuma vir em Windows-1252
+      return new TextDecoder("windows-1252").decode(buffer);
+    }
+  }
+
+  $("#estoque-ler").addEventListener("click", () => {
+    const texto = inTexto.value;
+    if (!texto.trim()) { mensagem("Cole a lista no campo acima primeiro.", true); inTexto.focus(); return; }
+    importar(texto);
+  });
+
+  inArquivo.addEventListener("change", async () => {
+    const arquivo = inArquivo.files && inArquivo.files[0];
+    if (!arquivo) return;
+    if (/\.xlsx?$/i.test(arquivo.name)) {
+      mensagem("Arquivo do Excel não é lido direto. No Excel: Arquivo → Salvar como → CSV (separado por ponto e vírgula). Ou copie as 3 colunas e cole acima.", true);
+      inArquivo.value = "";
+      return;
+    }
+    try {
+      const texto = await lerArquivo(arquivo);
+      inTexto.value = texto;
+      importar(texto);
+    } catch {
+      mensagem("Não foi possível ler o arquivo.", true);
+    }
+    inArquivo.value = "";
+  });
+
+  tbody.addEventListener("click", (ev) => {
+    const tr = ev.target.closest("tr[data-i]");
+    if (!tr || tr.classList.contains("com-erro")) return;
+    const i = Number(tr.dataset.i);
+    if (ev.target.matches('input[type="checkbox"]')) {
+      if (ev.target.checked) marcados.add(i); else marcados.delete(i);
+    } else {
+      if (marcados.has(i)) marcados.delete(i); else marcados.add(i);
+    }
+    atualizarLinha(i);
+    recalcular();
+    salvar();
+  });
+
+  $("#estoque-marcar").addEventListener("click", () => {
+    itens.forEach((it, i) => { if (!it.erro) marcados.add(i); });
+    renderizar(); salvar();
+  });
+  $("#estoque-desmarcar").addEventListener("click", () => {
+    marcados.clear();
+    renderizar(); salvar();
+  });
+
+  inCliente.addEventListener("input", salvar);
+
+  $("#estoque-limpar").addEventListener("click", () => {
+    if (!confirm("Apagar a lista, as marcações e o nome do cliente deste aparelho?")) return;
+    armazenamento.apagar(CHAVE);
+    estado = { texto: "", marcados: [], cliente: "" };
+    itens = []; marcados.clear();
+    inTexto.value = ""; inCliente.value = "";
+    renderizar();
+    mensagem("Tudo limpo.");
+  });
+
+  telas.estoque = {
+    texto() {
+      if (!resultado || itens.length === 0) return "";
+      const cliente = inCliente.value.trim();
+      return [
+        `Crédito presumido de CBS sobre estoque de abertura (${CONFIG.dataBaseEstoque})`,
+        cliente ? `Cliente: ${cliente}` : null,
+        `Itens marcados: ${resultado.qtdMarcados} de ${resultado.qtdValidos}`,
+        `Base: ${formatarMoeda(resultado.totalBase)} × ${formatarPercentual(resultado.percentual)}`,
+        `Crédito total: ${formatarMoeda(resultado.totalCredito)}`,
+        AVISO_TEXTO
+      ].filter(Boolean).join("\n");
+    },
+    impressao() {
+      const r = resultado || calcularCreditoEstoque([], []);
+      const cliente = inCliente.value.trim();
+      const marcadosItens = r.itens.filter((x) => x.marcado);
+      const corpo = marcadosItens.length
+        ? marcadosItens.map((x) => `<tr>
+            <td>${esc(x.descricao)}</td><td>${esc(x.ncm)}</td>
+            <td class="num">${formatarMoeda(x.valor)}</td><td class="num">${formatarMoeda(x.credito)}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="4">Nenhum item marcado.</td></tr>`;
+      return `
+        <h1>Memória de cálculo — Crédito presumido de CBS sobre estoque de abertura</h1>
+        <p><strong>Cliente:</strong> ${esc(cliente) || "—"}</p>
+        <p><strong>Data-base do inventário:</strong> ${esc(CONFIG.dataBaseEstoque)}</p>
+        <p><strong>Percentual aplicado:</strong> ${esc(formatarPercentual(r.percentual))} sobre o valor dos itens marcados</p>
+        <p class="destaque">Crédito total: ${esc(formatarMoeda(r.totalCredito))}</p>
+        <table>
+          <thead><tr><th>Descrição</th><th>NCM</th><th class="num">Valor</th><th class="num">Crédito</th></tr></thead>
+          <tbody>${corpo}</tbody>
+          <tfoot><tr>
+            <td colspan="2">Totais — ${r.qtdMarcados} ${r.qtdMarcados === 1 ? "item" : "itens"} de ${r.qtdValidos}</td>
+            <td class="num">${formatarMoeda(r.totalBase)}</td>
+            <td class="num">${formatarMoeda(r.totalCredito)}</td>
+          </tr></tfoot>
+        </table>
+        <p><em>Crédito do item = valor × ${esc(formatarPercentual(r.percentual))}. Valores por item arredondados para exibição; o total é calculado sobre a base sem arredondamento.</em></p>
+        ${r.qtdErros ? `<p><em>${r.qtdErros} ${r.qtdErros === 1 ? "linha da lista foi ignorada" : "linhas da lista foram ignoradas"} por valor inválido.</em></p>` : ""}
+        ${rodapeImpressao()}`;
+    }
+  };
+
+  // Recupera a lista salva neste aparelho
+  const salvo = armazenamento.ler(CHAVE);
+  if (salvo && typeof salvo.texto === "string" && salvo.texto.trim()) {
+    estado = { texto: salvo.texto, marcados: [], cliente: salvo.cliente || "" };
+    inTexto.value = salvo.texto;
+    inCliente.value = estado.cliente;
+    carregarTexto(salvo.texto, { marcadosSalvos: Array.isArray(salvo.marcados) ? salvo.marcados : [], avisar: false });
+  } else {
+    renderizar();
+  }
+})();
+
+/* =================================================================== */
+/* Tela 3 — Achar o código                                              */
+/* =================================================================== */
+
+(function telaCodigo() {
+  const inBusca = $("#codigo-busca");
+  const lista = $("#codigo-resultados");
+  const msg = $("#codigo-mensagem");
+  const acoes = $('[data-acoes="codigo"]');
+  let tabela = null;
+  let versaoTabela = "";
+  let resultados = [];
+  let carregando = null;
+
+  function mensagem(texto, erro = false) {
+    msg.textContent = texto;
+    msg.classList.toggle("erro", erro);
+    msg.hidden = !texto;
+  }
+
+  function carregarTabela() {
+    if (carregando) return carregando;
+    carregando = fetch("data/cclasstrib.json")
+      .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then((dados) => {
+        const itens = Array.isArray(dados) ? dados : (dados.itens || []);
+        tabela = itens.map((x) => ({
+          ...x,
+          reducao: x.reducao || descreverReducao(x.pRedIBS, x.pRedCBS),
+          _busca: normalizarTexto(`${x.nome || ""} ${x.descricao || ""}`)
+        }));
+        versaoTabela = (!Array.isArray(dados) && dados.versao) || "versão não informada";
+        const exemplo = (!Array.isArray(dados) && dados.exemplo) || itens.some((x) => /EXEMPLO/.test(x.descricao || ""));
+        $("#codigo-exemplo").hidden = !exemplo;
+        $("#codigo-versao-tabela").textContent = `Tabela cClassTrib: ${versaoTabela} (${tabela.length} códigos)`;
+        buscar();
+      })
+      .catch(() => {
+        carregando = null;
+        $("#codigo-versao-tabela").textContent = "Tabela cClassTrib: não carregada";
+        mensagem("Não foi possível carregar a tabela de códigos. Abra o app com internet uma vez para guardar a tabela no aparelho.", true);
+      });
+    return carregando;
+  }
+
+  function textoCartao(x) {
+    return [
+      `cClassTrib ${x.cclasstrib} — CST ${x.cst}`,
+      x.nome && x.nome !== x.descricao ? x.nome : null,
+      x.descricao,
+      `Redução: ${x.reducao}`,
+      x.fundamento ? `Fundamento: ${x.fundamento}` : null
+    ].filter(Boolean).join("\n");
+  }
+
+  function cartaoHtml(x, i) {
+    return `<article class="cartao">
+      <p class="cartao-codigo">${esc(x.cclasstrib)} <small>cClassTrib</small></p>
+      <dl>
+        <dt>CST</dt><dd>${esc(x.cst)}</dd>
+        <dt>Descrição</dt><dd>${x.nome && x.nome !== x.descricao ? `<strong>${esc(x.nome)}</strong><br>` : ""}${esc(x.descricao)}</dd>
+        <dt>Redução</dt><dd>${esc(x.reducao)}</dd>
+        ${x.fundamento ? `<dt>Fundamento legal</dt><dd>${esc(x.fundamento)}</dd>` : ""}
+      </dl>
+      <button type="button" class="botao" data-copiar-cartao="${i}">Copiar</button>
+    </article>`;
+  }
+
+  function buscar() {
+    if (!tabela) return;
+    const termo = inBusca.value.trim();
+    resultados = termo ? buscarCodigos(tabela, termo, 20) : [];
+    lista.innerHTML = resultados.map(cartaoHtml).join("");
+    acoes.hidden = resultados.length === 0;
+    if (!termo) mensagem("");
+    else if (resultados.length === 0) mensagem("Nada encontrado. Tente outra palavra ou só o começo do código.");
+    else mensagem(resultados.length === 20 ? "Mostrando os 20 primeiros. Digite mais palavras para refinar." : `${resultados.length} ${resultados.length === 1 ? "resultado" : "resultados"}.`);
+  }
+
+  inBusca.addEventListener("input", buscar);
+  lista.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-copiar-cartao]");
+    if (!b) return;
+    copiarComFeedback(b, textoCartao(resultados[Number(b.dataset.copiarCartao)]) + "\n" + AVISO_TEXTO);
+  });
+
+  telas.codigo = {
+    aoMostrar() { carregarTabela(); },
+    texto() {
+      if (!resultados.length) return "";
+      return resultados.map(textoCartao).join("\n\n") + `\n\nTabela cClassTrib: ${versaoTabela}\n` + AVISO_TEXTO;
+    },
+    impressao() {
+      const termo = inBusca.value.trim();
+      return `
+        <h1>Classificação tributária (cClassTrib)</h1>
+        <p><strong>Busca:</strong> ${esc(termo) || "—"} · <strong>Tabela:</strong> ${esc(versaoTabela)}</p>
+        ${resultados.length ? resultados.map((x) => `<div class="cartao-impressao">
+          <p><strong>cClassTrib ${esc(x.cclasstrib)}</strong> — CST ${esc(x.cst)}</p>
+          ${x.nome && x.nome !== x.descricao ? `<p><strong>${esc(x.nome)}</strong></p>` : ""}
+          <p>${esc(x.descricao)}</p>
+          <p><strong>Redução:</strong> ${esc(x.reducao)}</p>
+          ${x.fundamento ? `<p><strong>Fundamento:</strong> ${esc(x.fundamento)}</p>` : ""}
+        </div>`).join("") : "<p>Nenhum resultado.</p>"}
+        ${rodapeImpressao()}`;
+    }
+  };
+})();
+
+/* =================================================================== */
+/* Início                                                               */
+/* =================================================================== */
+
+$$("[data-versao-regras]").forEach((el) => {
+  el.textContent = `Regras de ${CONFIG.versaoRegras} — confira antes de usar.`;
+});
+
+mostrarTela();
+
+// PWA: funciona offline depois da primeira visita (só em https ou localhost).
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => { /* sem PWA: app segue funcionando */ });
+  });
+}

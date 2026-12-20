@@ -1,0 +1,204 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  parseValor, arredondar, formatarMoeda, formatarPercentual,
+  formatarMoedaComSinal, formatarPercentualComSinal,
+  calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
+  normalizarTexto, buscarCodigos, descreverReducao
+} from "../calculos.js";
+import { CONFIG } from "../config.js";
+
+const r2 = (n) => arredondar(n, 2);
+
+/* ---------------- Preço novo ---------------- */
+
+const casosPreco = [
+  // precoAtual, regime, liquido, cbs, ibs, precoNovo
+  [100, "real", 90.75, 9.44, 0.09, 100.28],
+  [100, "presumido", 96.35, 10.02, 0.10, 106.47],
+  [1000, "real", 907.5, 94.38, 0.91, 1002.79],
+  [0, "real", 0, 0, 0, 0]
+];
+
+for (const [preco, regime, liquido, cbs, ibs, novo] of casosPreco) {
+  test(`preço novo: ${preco} (${regime}) → ${novo}`, () => {
+    const r = calcularPrecoNovo(preco, regime);
+    assert.equal(r2(r.liquido), liquido);
+    assert.equal(r2(r.cbs), cbs);
+    assert.equal(r2(r.ibs), ibs);
+    assert.equal(r2(r.precoNovo), novo);
+  });
+}
+
+test("preço novo: diferença de 100,00 no Lucro Real", () => {
+  const r = calcularPrecoNovo(100, "real");
+  assert.equal(formatarMoedaComSinal(r.diferenca), "+ R$ 0,28");
+  assert.equal(formatarPercentualComSinal(r.diferencaPct), "+0,28%");
+});
+
+test("preço novo: preço zero não divide por zero", () => {
+  const r = calcularPrecoNovo(0, "real");
+  assert.equal(r.diferencaPct, 0);
+});
+
+test("preço novo: alíquota de PIS/Cofins personalizada", () => {
+  const r = calcularPrecoNovo(100, "real", { pisCofins: 0 });
+  assert.equal(r2(r.liquido), 100);
+  assert.equal(r2(r.precoNovo), 110.5);
+});
+
+test("preço novo: usa a config recebida (não fixa valores no código)", () => {
+  const config = { ...CONFIG, cbs: 0.1, ibs: 0, pisCofins: { real: 0.1, presumido: 0 } };
+  const r = calcularPrecoNovo(100, "real", { config });
+  assert.equal(r2(r.precoNovo), 99);
+});
+
+/* ---------------- Crédito do estoque ---------------- */
+
+test("crédito: marcados 1.000,00 e 500,00 (300,00 desmarcado) → base 1.500,00 e crédito 138,75", () => {
+  const { itens } = lerListaEstoque(
+    "Produto A\t1234.56.78\t1.000,00\nProduto B\t2345.67.89\t500,00\nProduto C\t3456.78.90\t300,00"
+  );
+  const r = calcularCreditoEstoque(itens, [0, 1]);
+  assert.equal(r2(r.totalBase), 1500);
+  assert.equal(r2(r.totalCredito), 138.75);
+  assert.equal(r.qtdMarcados, 2);
+  assert.equal(r.qtdValidos, 3);
+  assert.equal(formatarMoeda(r.totalCredito), "R$ 138,75");
+});
+
+test("crédito: linha com valor 'abc' é ignorada e contada como erro", () => {
+  const { itens } = lerListaEstoque(
+    "Descrição;NCM;Valor total\nProduto A;1234;1.000,00\nProduto X;9999;abc\nProduto B;2345;500,00"
+  );
+  assert.equal(itens.length, 3);
+  assert.equal(itens[1].erro !== null, true);
+  // Mesmo marcando o item com erro, ele fica fora da soma.
+  const r = calcularCreditoEstoque(itens, [0, 1, 2]);
+  assert.equal(r.qtdErros, 1);
+  assert.equal(r.qtdMarcados, 2);
+  assert.equal(r2(r.totalBase), 1500);
+  assert.equal(r2(r.totalCredito), 138.75);
+});
+
+test("crédito: detecta e ignora o cabeçalho", () => {
+  const { itens, cabecalhoIgnorado } = lerListaEstoque("Descrição\tNCM\tValor\nItem\t1234\t10,00");
+  assert.equal(cabecalhoIgnorado, true);
+  assert.equal(itens.length, 1);
+  assert.equal(itens[0].valor, 10);
+});
+
+test("crédito: sem cabeçalho, a primeira linha é dado", () => {
+  const { itens, cabecalhoIgnorado } = lerListaEstoque("Item\t1234\t10,00\n");
+  assert.equal(cabecalhoIgnorado, false);
+  assert.equal(itens.length, 1);
+});
+
+test("crédito: CSV com ';', aspas, linhas em branco e R$", () => {
+  const { itens } = lerListaEstoque('\uFEFF"Parafuso; inox";7318.15.00;"R$ 1.234,56"\r\n\r\nPorca;7318.16.00;10\r\n');
+  assert.equal(itens.length, 2);
+  assert.equal(itens[0].descricao, "Parafuso; inox");
+  assert.equal(itens[0].valor, 1234.56);
+  assert.equal(itens[1].valor, 10);
+});
+
+test("crédito: linha com colunas faltando é erro", () => {
+  const { itens } = lerListaEstoque("Item\t1234\t10,00\nSó descrição");
+  assert.equal(itens[1].erro !== null, true);
+});
+
+test("crédito: nada marcado → zero", () => {
+  const { itens } = lerListaEstoque("A\t1\t100\nB\t2\t200");
+  const r = calcularCreditoEstoque(itens, new Set());
+  assert.equal(r.totalCredito, 0);
+  assert.equal(r.qtdMarcados, 0);
+});
+
+/* ---------------- Parser de valores ---------------- */
+
+test("parser: formatos brasileiros e internacionais", () => {
+  assert.equal(parseValor("1.234,56"), 1234.56);
+  assert.equal(parseValor("1234,56"), 1234.56);
+  assert.equal(parseValor("1234.56"), 1234.56);
+  assert.equal(parseValor("R$ 10,00"), 10);
+  assert.equal(parseValor("R$\u00a01.000.000,00"), 1000000);
+  assert.equal(parseValor("1,234.56"), 1234.56);
+  assert.equal(parseValor("1.234"), 1234);
+  assert.equal(parseValor("0,5"), 0.5);
+  assert.equal(parseValor(",5"), 0.5);
+  assert.equal(parseValor("-10,5"), -10.5);
+  assert.equal(parseValor("  42 "), 42);
+});
+
+test("parser: entradas inválidas → NaN", () => {
+  for (const v of ["", "abc", "12abc", "1,2,3x", ".", "R$", null, undefined, "1 2 3a"]) {
+    assert.ok(Number.isNaN(parseValor(v)), `esperava NaN para ${JSON.stringify(v)}`);
+  }
+});
+
+/* ---------------- Formatação ---------------- */
+
+test("formatação de moeda", () => {
+  assert.equal(formatarMoeda(1234.5), "R$ 1.234,50");
+  assert.equal(formatarMoeda(0), "R$ 0,00");
+  assert.equal(formatarMoeda(1002.7875), "R$ 1.002,79");
+  assert.equal(formatarMoeda(1234567.891), "R$ 1.234.567,89");
+  assert.equal(formatarMoeda(-5), "-R$ 5,00");
+  assert.equal(formatarMoeda(NaN), "—");
+});
+
+test("arredondamento meio para cima", () => {
+  assert.equal(arredondar(1.005, 2), 1.01);
+  assert.equal(arredondar(0.125, 2), 0.13);
+  assert.equal(arredondar(0.09075, 2), 0.09);
+  assert.equal(arredondar(-1.005, 2), -1.01);
+  assert.equal(Object.is(arredondar(-0.001, 2), -0), false);
+});
+
+test("formatação de percentual", () => {
+  assert.equal(formatarPercentual(0.104), "10,4%");
+  assert.equal(formatarPercentual(0.001), "0,1%");
+  assert.equal(formatarPercentual(0.0925), "9,25%");
+  assert.equal(formatarPercentual(0.1), "10%");
+  assert.equal(formatarPercentual(0.0028, { fixo: true }), "0,28%");
+});
+
+/* ---------------- Busca de códigos ---------------- */
+
+const tabela = [
+  { cst: "000", cclasstrib: "000001", descricao: "Situações tributadas integralmente pelo IBS e CBS." },
+  { cst: "200", cclasstrib: "200003", descricao: "Vendas de produtos destinados à alimentação humana" },
+  { cst: "200", cclasstrib: "200034", descricao: "Fornecimento de serviços de educação" },
+  { cst: "410", cclasstrib: "410001", descricao: "Fornecimento de bonificações" }
+];
+
+test("busca: normaliza acento e maiúsculas", () => {
+  assert.equal(normalizarTexto("  ALIMENTAÇÃO   Humana "), "alimentacao humana");
+});
+
+test("busca por palavras: todas precisam aparecer", () => {
+  assert.deepEqual(buscarCodigos(tabela, "ALIMENTACAO").map((x) => x.cclasstrib), ["200003"]);
+  assert.deepEqual(buscarCodigos(tabela, "fornecimento educação").map((x) => x.cclasstrib), ["200034"]);
+  assert.deepEqual(buscarCodigos(tabela, "fornecimento carro"), []);
+});
+
+test("busca por número: código exato, CST, prefixo", () => {
+  assert.equal(buscarCodigos(tabela, "200003")[0].cclasstrib, "200003");
+  assert.deepEqual(buscarCodigos(tabela, "200").map((x) => x.cclasstrib), ["200003", "200034"]);
+  assert.deepEqual(buscarCodigos(tabela, "410").map((x) => x.cclasstrib), ["410001"]);
+  assert.deepEqual(buscarCodigos(tabela, "999"), []);
+});
+
+test("busca: limita a 20 resultados", () => {
+  const grande = Array.from({ length: 50 }, (_, i) => ({ cst: "000", cclasstrib: String(i).padStart(6, "0"), descricao: "item" }));
+  assert.equal(buscarCodigos(grande, "item").length, 20);
+  assert.equal(buscarCodigos(grande, "").length, 0);
+});
+
+test("texto da redução", () => {
+  assert.equal(descreverReducao(0, 0), "Sem redução");
+  assert.equal(descreverReducao(100, 100), "Alíquota zero");
+  assert.equal(descreverReducao(60, 60), "Redução de 60%");
+  assert.equal(descreverReducao(40, 100), "Redução de 40% no IBS e 100% na CBS");
+  assert.equal(descreverReducao(30.5, 30.5), "Redução de 30,5%");
+});
