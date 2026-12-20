@@ -1,0 +1,427 @@
+{
+ "observacao": "Gerado por scripts/vigiar-notas-tecnicas.js — não edite.",
+ "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=",
+ "conferidoEm": "2026-12-20",
+ "itens": [
+  {
+   "titulo": "Nota Técnica 2026.013 v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=BEIigWk%20JUg=",
+   "codigo": "2026.013 v1.00",
+   "data": "2026-12-18",
+   "vistaEm": "2026-12-18"
+  },
+  {
+   "titulo": "Nota Técnica 2025.002 v.1.61",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
+   "codigo": "2025.002 v1.61",
+   "data": "2026-12-09",
+   "vistaEm": "2026-12-09"
+  },
+  {
+   "titulo": "Nota Técnica 2026.010 v.1.10",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=bKlqICSxX2g=",
+   "codigo": "2026.010 v1.10",
+   "data": "2026-12-07",
+   "vistaEm": "2026-12-07"
+  },
+  {
+   "titulo": "Nota Técnica 2026.011 v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=lCYgbVn2A/A=",
+   "codigo": "2026.011 v1.00",
+   "data": "2026-12-07",
+   "vistaEm": "2026-12-07"
+  },
+  {
+   "titulo": "Nota Técnica 2026.008 v1.02",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=rOcNQUi7Alw=",
+   "codigo": "2026.008 v1.02",
+   "data": "2026-12-02",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.006 v1.02",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=G/xTZsy3NEA=",
+   "codigo": "2026.006 v1.02",
+   "data": "2026-12-02",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.005 v1.01",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=zSgnErINMF8=",
+   "codigo": "2026.005 v1.01",
+   "data": "2026-12-02",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.007 v1.11",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=HXzgTeht%205Q=",
+   "codigo": "2026.007 v1.11",
+   "data": "2026-10-30",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica NT2023.002_v1.02",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=DCFRgnlk4g8=",
+   "codigo": "2023.002",
+   "data": "2026-10-27",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.002 v.1.11",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=m8aACnFLK/Y=",
+   "codigo": "2026.002 v1.11",
+   "data": "2026-10-01",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2021.003 - v.1.50",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=ENot2yWE72Q=",
+   "codigo": "2021.003 v1.50",
+   "data": "2026-09-25",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2023.003 v.1.40",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=JSxhEY85vRU=",
+   "codigo": "2023.003 v1.40",
+   "data": "2026-09-25",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.009 v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=ADlgg2xjMZI=",
+   "codigo": "2026.009 v1.00",
+   "data": "2026-09-09",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2014.001 v.1.41",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=9hgG%20%20cH8gA=",
+   "codigo": "2014.001 v1.41",
+   "data": "2026-08-04",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.001 v.1.02b",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=AlgHfV6gpAU=",
+   "codigo": "2026.001 v1.02",
+   "data": "2026-07-31",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2014.002 - v.1.40",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=uWO2d/gTuWg=",
+   "codigo": "2014.002 v1.40",
+   "data": "2026-07-03",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.004 v.1.01",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=BTZQzgsO9Ws=",
+   "codigo": "2026.004 v1.01",
+   "data": "2026-06-08",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2026.003 v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=2YdaBTIql%20k=",
+   "codigo": "2026.003 v1.00",
+   "data": "2026-05-25",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2024.003 v.1.10",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=iamjHzm%204/I=",
+   "codigo": "2024.003 v1.10",
+   "data": "2026-05-11",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2020.001 v.1.60",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=%20WTd7iuD21s=",
+   "codigo": "2020.001 v1.60",
+   "data": "2026-04-23",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2022.002 v.1.30a",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=NpWPjigODyU=",
+   "codigo": "2022.002 v1.30",
+   "data": "2026-03-26",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2023.002 v.1.01",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=T3QyeMfpios=",
+   "codigo": "2023.002 v1.01",
+   "data": "2025-11-18",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2025.001. v.1.03 - Corrigido",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=NvuzQGYd6E8=",
+   "codigo": "2025.001",
+   "data": "2025-09-29",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2019.001.v.1.70",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=suszdTDFNOk=",
+   "codigo": "2019.001",
+   "data": "2025-08-18",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2018.005 v.1.52",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=vZguLua3oPM=",
+   "codigo": "2018.005 v1.52",
+   "data": "2025-07-10",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2023.001 v.1.60",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=FZn7%20YawPY4=",
+   "codigo": "2023.001 v1.60",
+   "data": "2025-06-09",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2021.002 v.1.12",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=hFtSfuCjY0A=",
+   "codigo": "2021.002 v1.12",
+   "data": "2025-01-28",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2015.001 v.1.30",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=CGAKR5siRHM=",
+   "codigo": "2015.001 v1.30",
+   "data": "2024-12-06",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2022.005 v.1.11",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=3jGaJGqngls=",
+   "codigo": "2022.005 v1.11",
+   "data": "2024-10-11",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2023.004 v.1.20",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=hoSIJ5lGBNc=",
+   "codigo": "2023.004 v1.20",
+   "data": "2024-10-07",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2024.001 v.1.20",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=kIiniiSkpKc=",
+   "codigo": "2024.001 v1.20",
+   "data": "2024-08-29",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2020.004 - v.1.10",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=6VJK0RTUooA=",
+   "codigo": "2020.004 v1.10",
+   "data": "2024-08-19",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2020.007 v.1.40",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=E1nOtSqZmEI=",
+   "codigo": "2020.007 v1.40",
+   "data": "2024-08-02",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2024.002 - v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=sNOtscnJo6w=",
+   "codigo": "2024.002 v1.00",
+   "data": "2024-05-27",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2023.005 - v.1.02",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=pHDvlSJIO00=",
+   "codigo": "2023.005 v1.02",
+   "data": "2024-04-26",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2016.003 - v.3.70",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=3AwHG%20inHoY=",
+   "codigo": "2016.003 v3.70",
+   "data": "2024-01-09",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2016.003 - v.3.62",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=IwSVzZ/ibco=",
+   "codigo": "2016.003 v3.62",
+   "data": "2023-10-30",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2022.004 - v1.10",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=DRupDGLKaP4=",
+   "codigo": "2022.004 v1.10",
+   "data": "2023-02-14",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2022.003 - v.1.11",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=/C5jc3RZhNQ=",
+   "codigo": "2022.003 v1.11",
+   "data": "2023-01-25",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2021.004 - v.1.35",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=i0rK6ogxnx8=",
+   "codigo": "2021.004 v1.35",
+   "data": "2022-11-01",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2020.006 - v.1.31",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=/RFndRUpZJw=",
+   "codigo": "2020.006 v1.31",
+   "data": "2022-09-26",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2020.002 - v.1.01",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=zRz9Xc658tM=",
+   "codigo": "2020.002 v1.01",
+   "data": "2022-08-19",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2021.001 - v.1.01",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=JBybnXaa1QU=",
+   "codigo": "2021.001 v1.01",
+   "data": "2022-07-06",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2022.001 - v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=WpIPyTpmMsM=",
+   "codigo": "2022.001 v1.00",
+   "data": "2022-05-31",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2020.005 - v.1.21",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=vcqS7b0oTnU=",
+   "codigo": "2020.005 v1.21",
+   "data": "2021-10-15",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2020.003 - v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=VbDaS9t%20yUE=",
+   "codigo": "2020.003 v1.00",
+   "data": "2020-06-25",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2018.001 - v.1.10",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=JlPBgTc3TQo=",
+   "codigo": "2018.001 v1.10",
+   "data": "2020-02-27",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2017.002 - v.1.40",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=O8deOg40iNU=",
+   "codigo": "2017.002 v1.40",
+   "data": "2020-01-15",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2018.003 - v.1.01",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=gHRm/SYAvM0=",
+   "codigo": "2018.003 v1.01",
+   "data": "2019-04-12",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2018.004 - v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=DEisbx2XCIs=",
+   "codigo": "2018.004 v1.00",
+   "data": "2018-12-21",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2017.001 - v.1.50",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=5xfrYjX1kSo=",
+   "codigo": "2017.001 v1.50",
+   "data": "2018-12-07",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2016.002 - v.1.61",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=9bznzUXCXr0=",
+   "codigo": "2016.002 v1.61",
+   "data": "2018-09-10",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2016.001 - v.1.40",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=Xvi%204M3GeHU=",
+   "codigo": "2016.001 v1.40",
+   "data": "2018-07-16",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2018.002 - v.1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=HAYP6dvLy7I=",
+   "codigo": "2018.002 v1.00",
+   "data": "2018-04-23",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2015.003 - v.1.94",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=2q67SVnECYk=",
+   "codigo": "2015.003 v1.94",
+   "data": "2017-06-23",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2015.002 - v.1.41",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=iaOu3l1k9aE=",
+   "codigo": "2015.002 v1.41",
+   "data": "2016-08-26",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2013.005 - v.1.22",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=y9Xj8twyoic=",
+   "codigo": "2013.005 v1.22",
+   "data": "2015-03-25",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2013.007 - v.1.03",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=b4h3Pi%20Helo=",
+   "codigo": "2013.007 v1.03",
+   "data": "2014-09-16",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2014.004 - v.1.10",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=ycHRQDy%20lb8=",
+   "codigo": "2014.004 v1.10",
+   "data": "2014-08-11",
+   "vistaEm": ""
+  },
+  {
+   "titulo": "Nota Técnica 2013.008",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=gfp9WZDzUcI=",
+   "codigo": "2013.008",
+   "data": "2013-12-12",
+   "vistaEm": ""
+  }
+ ]
+}
