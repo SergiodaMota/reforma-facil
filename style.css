@@ -1,40 +1,22 @@
 /* Reforma Contábil — mobile-first, uma coluna, sem animações. */
 
 :root {
-  --fundo: #f7f8f7;
+  --fundo: #ffffff;
   --superficie: #ffffff;
-  --texto: #1a1d1b;
-  --texto-suave: #4a524d;
-  --borda: #c9d0cb;
-  --destaque: #0f5132;          /* verde-escuro sóbrio */
-  --destaque-texto: #ffffff;    /* texto sobre o destaque */
-  --destaque-suave: #e3efe8;
-  --alerta-fundo: #fff3cd;
-  --alerta-texto: #664d03;
-  --alerta-borda: #e5c46a;
-  --erro-fundo: #f8d7da;
-  --erro-texto: #842029;
-  --foco: #1a73e8;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #121614;
-    --superficie: #1b211e;
-    --texto: #e8eeea;
-    --texto-suave: #b4c0b9;
-    --borda: #3b4741;
-    --destaque: #7dd3a8;
-    --destaque-texto: #0b2418;
-    --destaque-suave: #20352a;
-    --alerta-fundo: #3d3000;
-    --alerta-texto: #ffe69c;
-    --alerta-borda: #806600;
-    --erro-fundo: #2c0b0e;
-    --erro-texto: #f1aeb5;
-    --foco: #8ab4f8;
-  }
+  --texto: #111111;
+  --texto-suave: #5c5c5c;
+  --borda: #dedede;
+  --borda-forte: #111111;
+  --destaque: #111111;          /* preto: botões principais e números */
+  --destaque-texto: #ffffff;
+  --destaque-suave: #f3f3f3;
+  --alerta-fundo: #f6f6f6;
+  --alerta-texto: #111111;
+  --alerta-borda: #111111;
+  --erro-fundo: #fdeeee;
+  --erro-texto: #b42318;
+  --foco: #111111;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -45,8 +27,9 @@ body {
   margin: 0;
   background: var(--fundo);
   color: var(--texto);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 18px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-size: 17px;
+  -webkit-font-smoothing: antialiased;
   line-height: 1.45;
 }
 
@@ -59,20 +42,57 @@ main {
 [hidden] { display: none !important; }
 
 h1 {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   line-height: 1.2;
+  letter-spacing: -0.01em;
   margin: 8px 0 20px;
 }
 h1:focus { outline: none; }
 
-.titulo-app {
-  font-size: 2.2rem;
-  color: var(--destaque);
-  margin: 32px 0 28px;
-  text-align: center;
+.cabecalho {
+  padding: 20px 0 18px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--borda);
 }
+.titulo-app {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.subtitulo { margin: 4px 0 0; color: var(--texto-suave); font-size: 0.95rem; }
 
-a { color: var(--destaque); }
+/* Lista de ferramentas da tela inicial */
+.item-menu {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  min-height: 72px;
+  padding: 14px 44px 14px 16px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.item-menu::after {
+  content: "›";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-52%);
+  font-size: 1.8rem;
+  line-height: 1;
+  color: var(--texto-suave);
+}
+.item-menu:hover { border-color: var(--borda-forte); }
+.item-menu:active { background: var(--destaque-suave); }
+.item-titulo { font-weight: 700; font-size: 1.1rem; }
+.item-desc { color: var(--texto-suave); font-size: 0.92rem; margin-top: 2px; }
+
+a { color: var(--texto); }
 
 :focus-visible {
   outline: 3px solid var(--foco);
@@ -93,10 +113,10 @@ a { color: var(--destaque); }
   justify-content: center;
   min-height: 56px;
   padding: 12px 16px;
-  border: 2px solid var(--destaque);
-  border-radius: 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
   background: var(--superficie);
-  color: var(--destaque);
+  color: var(--texto);
   font: inherit;
   font-weight: 600;
   text-align: center;
@@ -114,7 +134,7 @@ a { color: var(--destaque); }
   background: var(--destaque);
   color: var(--destaque-texto);
 }
-.botao-grande:active { filter: brightness(1.15); background: var(--destaque); }
+.botao-grande:active { background: #333; }
 
 .botao-primario {
   width: 100%;
@@ -122,7 +142,7 @@ a { color: var(--destaque); }
   background: var(--destaque);
   color: var(--destaque-texto);
 }
-.botao-primario:active { filter: brightness(1.15); background: var(--destaque); }
+.botao-primario:active { background: #333; }
 
 .botao-perigo {
   width: 100%;
@@ -155,8 +175,15 @@ a { color: var(--destaque); }
 .tabela-estoque.tabela-precos tbody tr { cursor: default; }
 .tabela-precos .variacao { display: block; font-size: 0.8rem; color: var(--texto-suave); }
 
-.bloco { margin-top: 32px; }
-.bloco h2 { font-size: 1.25rem; margin: 0 0 10px; }
+.bloco { margin-top: 36px; }
+.bloco h2 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  margin: 0 0 8px;
+}
 details.bloco summary { list-style: none; }
 details.bloco summary::-webkit-details-marker { display: none; }
 details.bloco summary h2 { display: inline; margin: 0; }
@@ -172,7 +199,7 @@ details.bloco[open] summary h2::after { content: " ▴"; }
   border-bottom: 1px solid var(--borda);
   font-size: 1rem;
 }
-.lista-prazos .quando { font-weight: 800; color: var(--destaque); line-height: 1.2; }
+.lista-prazos .quando { font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .lista-prazos .quando small { display: block; font-weight: 600; font-size: 0.8rem; color: var(--texto-suave); }
 
 .lista-novidades li { padding: 10px 0; border-bottom: 1px solid var(--borda); font-size: 1rem; }
@@ -182,13 +209,15 @@ details.bloco[open] summary h2::after { content: " ▴"; }
 .selo-atencao {
   display: inline-block;
   margin-right: 6px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--alerta-fundo);
-  color: var(--alerta-texto);
-  border: 1px solid var(--alerta-borda);
-  font-size: 0.8rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #111;
+  color: #fff;
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
 }
 
 .lista-links li { border-bottom: 1px solid var(--borda); }
@@ -234,7 +263,7 @@ details.bloco[open] summary h2::after { content: " ▴"; }
 .menu {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .voltar {
@@ -264,21 +293,21 @@ textarea {
   width: 100%;
   min-height: 56px;
   padding: 12px 14px;
-  border: 2px solid var(--borda);
-  border-radius: 12px;
+  border: 1px solid #bdbdbd;
+  border-radius: 8px;
   background: var(--superficie);
   color: var(--texto);
   font: inherit;
-  font-size: 1.25rem; /* ≥16px evita zoom automático no iPhone */
+  font-size: 1.2rem; /* ≥16px evita zoom automático no iPhone */
 }
 textarea { font-size: 1rem; min-height: 150px; resize: vertical; }
 
 input[type="text"]:focus,
 input[type="search"]:focus,
 textarea:focus {
-  border-color: var(--destaque);
-  outline: 3px solid var(--foco);
-  outline-offset: 1px;
+  border-color: var(--borda-forte);
+  outline: 2px solid var(--foco);
+  outline-offset: 0;
 }
 
 input[aria-invalid="true"] { border-color: var(--erro-texto); }
@@ -288,8 +317,8 @@ input[type="file"] {
   width: 100%;
   min-height: 56px;
   padding: 10px;
-  border: 2px dashed var(--borda);
-  border-radius: 12px;
+  border: 1px dashed #bdbdbd;
+  border-radius: 8px;
   background: var(--superficie);
   color: var(--texto);
   font: inherit;
@@ -299,10 +328,10 @@ input[type="file"]::file-selector-button {
   min-height: 40px;
   margin-right: 10px;
   padding: 6px 12px;
-  border: 2px solid var(--destaque);
-  border-radius: 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
   background: var(--superficie);
-  color: var(--destaque);
+  color: var(--texto);
   font: inherit;
   font-weight: 600;
 }
@@ -334,7 +363,9 @@ input[type="file"]::file-selector-button {
   display: flex;
   align-items: center;
   min-height: 48px;
-  color: var(--destaque);
+  color: var(--texto);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -343,9 +374,9 @@ input[type="file"]::file-selector-button {
 /* ---------- Resultado ---------- */
 
 .resultado {
-  background: var(--superficie);
-  border: 2px solid var(--destaque);
-  border-radius: 14px;
+  background: var(--destaque-suave);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
   padding: 16px;
   margin: 8px 0 16px;
 }
@@ -356,8 +387,9 @@ input[type="file"]::file-selector-button {
 }
 .resultado-numero {
   margin: 2px 0 0;
-  font-size: 2.4rem;   /* ≈ 43px */
+  font-size: 2.4rem;   /* ≈ 41px */
   font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   color: var(--destaque);
   font-variant-numeric: tabular-nums;
@@ -391,8 +423,9 @@ input[type="file"]::file-selector-button {
 .faixa-alerta {
   background: var(--alerta-fundo);
   color: var(--alerta-texto);
-  border: 2px solid var(--alerta-borda);
-  border-radius: 12px;
+  border: 0;
+  border-left: 4px solid var(--alerta-borda);
+  border-radius: 4px;
   padding: 12px 14px;
   margin: 0 0 16px;
   font-size: 1rem;
@@ -400,7 +433,7 @@ input[type="file"]::file-selector-button {
 
 .mensagem {
   background: var(--destaque-suave);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 12px 14px;
   margin: 0 0 16px;
   font-size: 1rem;
@@ -430,7 +463,7 @@ input[type="file"]::file-selector-button {
 .tabela-rolagem {
   overflow-x: auto;
   border: 1px solid var(--borda);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--superficie);
 }
 
@@ -475,7 +508,7 @@ input[type="file"]::file-selector-button {
 .cartao {
   background: var(--superficie);
   border: 1px solid var(--borda);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 14px 16px;
 }
 .cartao-codigo {
@@ -510,7 +543,7 @@ input[type="file"]::file-selector-button {
 @media print {
   @page { margin: 15mm; }
   :root {
-    --texto: #000; --texto-suave: #333; --borda: #999; --destaque: #0f5132;
+    --texto: #000; --texto-suave: #333; --borda: #999; --destaque: #000;
     color-scheme: light;
   }
   body { background: #fff; color: #000; font-size: 11pt; }
@@ -520,7 +553,7 @@ input[type="file"]::file-selector-button {
   #impressao h1 { font-size: 15pt; margin: 0 0 8pt; }
   #impressao h2 { font-size: 12pt; margin: 14pt 0 6pt; }
   #impressao p { margin: 3pt 0; }
-  #impressao .destaque { font-size: 16pt; font-weight: 800; color: #0f5132; margin: 8pt 0; }
+  #impressao .destaque { font-size: 16pt; font-weight: 800; color: #000; margin: 8pt 0; }
   #impressao .aviso { border: 1pt solid #999; padding: 6pt; margin: 8pt 0; }
   #impressao table { width: 100%; border-collapse: collapse; margin: 6pt 0; }
   #impressao th, #impressao td {
@@ -545,3 +578,5 @@ input[type="file"]::file-selector-button {
 }
 
 #preco-anual { white-space: pre-line; }
+
+input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) brightness(0.3); }

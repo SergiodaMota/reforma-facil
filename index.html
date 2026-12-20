@@ -14,8 +14,8 @@
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0F5132" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -27,13 +27,16 @@
 
     <!-- ===================== Tela inicial ===================== -->
     <section id="tela-inicio" class="tela" data-titulo="Reforma Contábil">
-      <h1 class="titulo-app" tabindex="-1">Reforma Contábil</h1>
+      <header class="cabecalho">
+        <h1 class="titulo-app" tabindex="-1">Reforma Contábil</h1>
+        <p class="subtitulo">Reforma Tributária na prática, para contadores</p>
+      </header>
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
-        <a class="botao botao-grande" href="#preco">Preço novo</a>
-        <a class="botao botao-grande" href="#lista">Lista de preços</a>
-        <a class="botao botao-grande" href="#estoque">Crédito do estoque</a>
-        <a class="botao botao-grande" href="#codigo">Achar o código</a>
+        <a class="item-menu" href="#preco"><span class="item-titulo">Preço novo</span><span class="item-desc">Converte um preço para CBS e IBS</span></a>
+        <a class="item-menu" href="#lista"><span class="item-titulo">Lista de preços</span><span class="item-desc">A tabela inteira do cliente de uma vez</span></a>
+        <a class="item-menu" href="#estoque"><span class="item-titulo">Crédito do estoque</span><span class="item-desc">Crédito presumido com memória em PDF</span></a>
+        <a class="item-menu" href="#codigo"><span class="item-titulo">Achar o código</span><span class="item-desc">cClassTrib, CST e redução oficiais</span></a>
       </nav>
       <a class="botao botao-contato" id="inicio-contato" href="#" target="_blank" rel="noopener" hidden>Falar com o escritório no WhatsApp</a>
       <a class="botao botao-contato" id="inicio-plano" href="#plano" hidden>Plano Profissional</a>
