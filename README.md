@@ -1,5 +1,7 @@
 # Reforma Fácil
 
+**Abrir o app:** https://sergiodamota.github.io/reforma-facil/
+
 App simples para o celular, para a transição da Reforma Tributária (CBS a partir de 01/01/2027).
 
 Três ferramentas:
