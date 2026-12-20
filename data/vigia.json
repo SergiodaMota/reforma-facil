@@ -1,0 +1,10 @@
+{
+ "observacao": "Última leitura da Calculadora de Tributos. Atualizado por scripts/vigiar-aliquotas.js — não edite.",
+ "valores": {
+  "CBS — alíquota de referência (%)": 11.3,
+  "CBS — alíquota própria da União (%)": 11.2,
+  "IBS estadual — referência (%)": 0.05,
+  "IBS municipal — referência (%)": 0.05,
+  "Versão da base de dados da Calculadora": "V0074"
+ }
+}

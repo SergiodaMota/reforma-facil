@@ -4,7 +4,8 @@ import {
   parseValor, arredondar, formatarMoeda, formatarPercentual,
   formatarMoedaComSinal, formatarPercentualComSinal,
   calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
-  normalizarTexto, buscarCodigos, descreverReducao
+  normalizarTexto, buscarCodigos, descreverReducao,
+  lerListaPrecos, calcularListaPrecos, valorParcela
 } from "../calculos.js";
 import { CONFIG } from "../config.js";
 
@@ -201,4 +202,41 @@ test("texto da redução", () => {
   assert.equal(descreverReducao(60, 60), "Redução de 60%");
   assert.equal(descreverReducao(40, 100), "Redução de 40% no IBS e 100% na CBS");
   assert.equal(descreverReducao(30.5, 30.5), "Redução de 30,5%");
+});
+
+/* ---------------- Lista de preços ---------------- */
+
+test("lista de preços: última coluna é o preço, cabeçalho ignorado", () => {
+  const { itens, cabecalhoIgnorado } = lerListaPrecos(
+    "Código\tProduto\tPreço\n001\tArroz 5kg\t100,00\n002\tFeijão\t1.000,00\n003\tSem preço\tconsultar"
+  );
+  assert.equal(cabecalhoIgnorado, true);
+  assert.equal(itens.length, 3);
+  assert.equal(itens[0].descricao, "001 – Arroz 5kg");
+  assert.equal(itens[1].preco, 1000);
+  assert.ok(itens[2].erro);
+});
+
+test("lista de preços: só a coluna do preço também funciona", () => {
+  const { itens } = lerListaPrecos("100\n200,50\n");
+  assert.equal(itens.length, 2);
+  assert.equal(itens[0].descricao, "");
+  assert.equal(itens[1].preco, 200.5);
+});
+
+test("lista de preços: mesmos valores da tela de preço único", () => {
+  const { itens } = lerListaPrecos("A;100\nB;1000\nC;abc");
+  const r = calcularListaPrecos(itens, "real");
+  assert.equal(r.qtdValidos, 2);
+  assert.equal(r.qtdErros, 1);
+  assert.equal(r2(r.itens[0].resultado.precoNovo), 100.28);
+  assert.equal(r2(r.itens[1].resultado.precoNovo), 1002.79);
+  assert.equal(formatarPercentualComSinal(r.variacaoMedia), "+0,28%");
+  const p = calcularListaPrecos(itens, "presumido");
+  assert.equal(r2(p.itens[0].resultado.precoNovo), 106.47);
+});
+
+test("parcelas do crédito do estoque", () => {
+  assert.equal(r2(valorParcela(138.75, 12)), 11.56);
+  assert.equal(valorParcela(100, 0), 0);
 });

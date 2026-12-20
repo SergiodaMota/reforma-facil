@@ -1,0 +1,73 @@
+# Robô diário do Reforma Fácil (grátis em repositório público).
+# 1. Baixa a tabela cClassTrib da Calculadora de Tributos da Receita e,
+#    se mudou, publica sozinho (os celulares pegam na próxima abertura).
+# 2. Vigia as alíquotas da Receita: se algum número mudar, abre um aviso
+#    (Issue) — o GitHub manda e-mail. O config.js NÃO muda sozinho.
+name: Atualizar tabela e vigiar alíquotas
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # todo dia às 06:17 (horário de Brasília)
+  workflow_dispatch:        # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Testes antes
+        run: node --test
+
+      - name: Baixar tabela cClassTrib da Receita
+        run: |
+          DATA=$(date -u +%F)
+          if [[ "$DATA" < "2027-01-01" ]]; then DATA=2027-01-01; fi
+          for tentativa in 1 2 3; do
+            node scripts/converter-tabela.js --baixar --data "$DATA" && break
+            echo "Falhou (tentativa $tentativa). Tentando de novo em 60s…"; sleep 60
+            if [[ $tentativa == 3 ]]; then exit 1; fi
+          done
+
+      - name: Vigiar alíquotas da Receita
+        run: node scripts/vigiar-aliquotas.js --aviso "$RUNNER_TEMP/aviso.md"
+
+      - name: Testes depois
+        run: node --test
+
+      - name: Publicar se algo mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Nada mudou hoje."
+            exit 0
+          fi
+          git config user.name "robo-reforma-facil"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Atualização automática dos dados da Receita ($(date -u +%d/%m/%Y))"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "O Pages vai publicar no próximo ciclo."
+
+      - name: Avisar mudança de alíquota
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -f "$RUNNER_TEMP/aviso.md" ]]; then
+            gh issue create --title "⚠️ Receita mudou alíquotas — conferir o app" --body-file "$RUNNER_TEMP/aviso.md"
+          fi

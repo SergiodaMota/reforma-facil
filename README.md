@@ -4,11 +4,14 @@
 
 App simples para o celular, para a transição da Reforma Tributária (CBS a partir de 01/01/2027).
 
-Três ferramentas:
+Quatro ferramentas:
 
 1. **Preço novo** — converte um preço com PIS/Cofins embutido no preço com CBS + IBS "por fora", mantendo o mesmo valor líquido.
-2. **Crédito do estoque** — calcula o crédito presumido de CBS sobre o estoque de abertura (inventário de 31/12/2026) e gera a memória de cálculo em PDF.
-3. **Achar o código** — busca cClassTrib / CST / redução de alíquota por palavra ou código.
+2. **Lista de preços** — converte a tabela de preços inteira de uma vez (colada do Excel) e devolve pronta para colar de volta no Excel.
+3. **Crédito do estoque** — calcula o crédito presumido de CBS sobre o estoque de abertura (inventário de 31/12/2026), mostra as 12 parcelas e o prazo, e gera a memória de cálculo em PDF e em Excel.
+4. **Achar o código** — busca cClassTrib / CST / redução de alíquota por palavra ou código, na tabela oficial vigente em 01/01/2027.
+
+**Para ganhar dinheiro com o app** (serviços, preços sugeridos, mensagens prontas, versões para outros escritórios): veja [COMO-LUCRAR.md](COMO-LUCRAR.md).
 
 **Nenhum dado sai do aparelho.** Não há login, banco de dados nem estatísticas de uso. A lista do estoque fica guardada só no próprio celular (no navegador) e some com o botão **Limpar tudo**. O botão **WhatsApp** só abre o WhatsApp com o texto pronto; você escolhe se e para quem enviar.
 
@@ -66,6 +69,10 @@ export const CONFIG = {
 
 No GitHub dá para editar direto pelo site: abra o `config.js`, clique no lápis ✏️, altere e clique em **Commit changes**.
 
+### Marca do escritório
+
+Ainda no `config.js`, preencha `escritorio` (nome, WhatsApp e site opcional). O nome aparece na tela inicial, num botão de WhatsApp, em todo texto copiado/enviado e em todo PDF. Deixe vazio para não mostrar nada. Detalhes em [COMO-LUCRAR.md](COMO-LUCRAR.md).
+
 ## 4. Atualizar a tabela cClassTrib
 
 O arquivo `data/cclasstrib.json` já vem com a **tabela oficial de 170 códigos vigente em 01/01/2027**, baixada da **Calculadora de Tributos da Receita Federal** (dados abertos, base V0074 de 26/11/2026). A versão aparece no rodapé da tela "Achar o código".
@@ -115,6 +122,17 @@ Formato de cada item:
 ```
 A coluna "Redução" mostra o tratamento quando o código não tem alíquota (ex.: "Isenção", "Suspensão", "Imunidade e não incidência"), para não parecer "sem redução". Os itens ficam dentro de `{ "versao": "...", "exemplo": false, "itens": [ ... ] }` para o app mostrar a versão da tabela no rodapé (uma lista simples `[ ... ]` também é aceita).
 
+## Atualização automática (robô diário)
+
+Todo dia às 06:17 um robô gratuito do GitHub (`.github/workflows/atualizar.yml`):
+
+1. **Baixa a tabela cClassTrib** da Calculadora de Tributos da Receita. Se algum código mudou, publica sozinho — os celulares recebem na próxima vez que abrirem o app com internet.
+2. **Vigia as alíquotas** (CBS, IBS) publicadas pela Receita. Se algum número mudar, abre um aviso no repositório (aba **Issues**) e **o GitHub manda e-mail** explicando o que mudou e o que fazer.
+
+As alíquotas do `config.js` **não mudam sozinhas, de propósito**: a Calculadora da Receita às vezes fica atrás da lei (em dez/2026 ela ainda mostrava CBS de 11,3%, quando o Senado já tinha fixado 10,5%). Trocar automaticamente faria o app calcular errado. Com o aviso, a correção é uma linha no `config.js` — ou peça ao Claude.
+
+Para rodar na hora: aba **Actions** → "Atualizar tabela e vigiar alíquotas" → **Run workflow**. Se o robô falhar (site da Receita fora do ar), o GitHub também avisa por e-mail; o app continua funcionando com os dados anteriores.
+
 ## 5. Testes
 
 ```
@@ -133,11 +151,15 @@ preço novo        = valor sem tributo + CBS + IBS
 ```
 Acima de 3% de aumento, o app mostra um alerta. Não considera créditos das compras.
 
+**Lista de preços:** mesma conta, linha a linha. A última coluna colada é o preço; as anteriores viram a descrição. "Copiar para Excel" copia Produto, Preço atual, Valor sem tributo, CBS, IBS, Preço novo e Diferença %, separados por TAB — é só colar numa planilha.
+
 **Crédito do estoque**
 ```
 crédito do item = valor do item × 9,25%   (só itens marcados)
 crédito total   = soma dos valores marcados × 9,25%
+parcela         = crédito total ÷ 12   (apropriar até 30/06/2027)
 ```
+Base legal: LC 214/2025, art. 381. Itens importados têm outra base (PIS/Cofins-Importação efetivamente pago): deixe-os desmarcados e calcule à parte.
 **Quem decide quais itens têm direito é a contadora** — o app não marca nada sozinho.
 
 Colar a lista: 3 colunas, nesta ordem — **Descrição | NCM | Valor total**. Pode copiar direto do Excel ou usar CSV com `;`. Se a primeira linha for um cabeçalho, ela é ignorada. Linhas com valor inválido ficam em vermelho e fora da soma.
@@ -148,12 +170,15 @@ Os valores são calculados com precisão total e arredondados (2 casas, meio par
 
 | Arquivo | Para que serve |
 |---|---|
-| `index.html` | As 4 telas (início, `#preco`, `#estoque`, `#codigo`) |
+| `index.html` | As telas (início, `#preco`, `#lista`, `#estoque`, `#codigo`) |
 | `style.css` | Visual (inclui modo escuro e impressão/PDF) |
 | `app.js` | Navegação, telas, Copiar/WhatsApp/PDF |
 | `calculos.js` | Só as contas (testadas) |
-| `config.js` | **Todas as alíquotas** |
+| `config.js` | **Todas as alíquotas** e a marca do escritório |
+| `COMO-LUCRAR.md` | Guia de serviços, preços e mensagens prontas |
 | `data/cclasstrib.json` | Tabela de códigos |
+| `scripts/vigiar-aliquotas.js`, `data/vigia.json` | Vigia de alíquotas da Receita (usado pelo robô diário) |
+| `.github/workflows/atualizar.yml` | Robô diário: tabela automática + aviso de alíquotas |
 | `scripts/converter-tabela.js` | Baixa a tabela oficial da Receita (ou converte a planilha .csv) em `cclasstrib.json` |
 | `tests/` | Testes |
 | `manifest.json`, `service-worker.js`, `icon-*.png` | Instalar no celular e funcionar offline |

@@ -137,6 +137,24 @@ a { color: var(--destaque); }
   color: var(--destaque-texto);
 }
 
+.por-escritorio {
+  margin: -16px 0 24px;
+  text-align: center;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.botao-contato { width: 100%; margin-top: 24px; }
+
+.botao-largo { width: 100%; margin-top: 20px; }
+.botao-largo + .acoes { margin-top: 8px; }
+
+.tabela-estoque.tabela-precos td:first-child,
+.tabela-estoque.tabela-precos th:first-child { width: 100%; text-align: left; padding-left: 10px; overflow-wrap: anywhere; }
+.tabela-estoque.tabela-precos td:nth-child(2) { width: auto; min-width: 0; }
+.tabela-estoque.tabela-precos tbody tr { cursor: default; }
+.tabela-precos .variacao { display: block; font-size: 0.8rem; color: var(--texto-suave); }
+
 .menu {
   display: flex;
   flex-direction: column;

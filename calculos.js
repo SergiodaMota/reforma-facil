@@ -129,6 +129,58 @@ export function calcularPrecoNovo(precoAtual, regime = "real", opcoes = {}) {
   };
 }
 
+/**
+ * Lista de preços colada do Excel: a ÚLTIMA coluna é o preço, as outras
+ * formam a descrição (ex.: Código | Produto | Preço). Primeira linha sem
+ * número no preço é tratada como cabeçalho.
+ */
+export function lerListaPrecos(texto) {
+  const linhas = String(texto ?? "").replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+  const itens = [];
+  let cabecalhoIgnorado = false;
+  let primeira = true;
+  linhas.forEach((bruta, i) => {
+    if (bruta.trim() === "") return;
+    const cel = dividirLinha(bruta).filter((c) => c !== "");
+    if (cel.length === 0) return;
+    const precoTexto = cel[cel.length - 1];
+    const descricao = cel.slice(0, -1).join(" – ");
+    const preco = parseValor(precoTexto);
+    if (primeira) {
+      primeira = false;
+      if (!Number.isFinite(preco)) { cabecalhoIgnorado = true; return; }
+    }
+    const erro = !Number.isFinite(preco) || preco < 0 ? "Preço não é um número" : null;
+    itens.push({ linha: i + 1, descricao, precoTexto, preco: erro ? null : preco, erro });
+  });
+  return { itens, cabecalhoIgnorado };
+}
+
+/** Converte todos os preços da lista e resume o aumento. */
+export function calcularListaPrecos(itens, regime = "real", opcoes = {}) {
+  let somaAtual = 0;
+  let somaNovo = 0;
+  let qtdErros = 0;
+  const detalhes = itens.map((item) => {
+    if (item.erro) { qtdErros++; return { ...item, resultado: null }; }
+    const resultado = calcularPrecoNovo(item.preco, regime, opcoes);
+    somaAtual += item.preco;
+    somaNovo += resultado.precoNovo;
+    return { ...item, resultado };
+  });
+  return {
+    itens: detalhes,
+    qtdValidos: itens.length - qtdErros,
+    qtdErros,
+    variacaoMedia: somaAtual > 0 ? somaNovo / somaAtual - 1 : 0
+  };
+}
+
+/** Valor de cada parcela do crédito (precisão total; arredonde só para exibir). */
+export function valorParcela(total, parcelas) {
+  return parcelas > 0 ? total / parcelas : 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Tela 2 — Crédito do estoque                                         */
 /* ------------------------------------------------------------------ */

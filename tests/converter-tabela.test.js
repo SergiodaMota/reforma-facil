@@ -85,3 +85,17 @@ test("conversor: junta classificações e fundamentações da API da Calculadora
   assert.equal(itens[1].reducao, "Redução de 60% no IBS e 100% na CBS");
   assert.equal(itens[1].fundamento, "LC 214/2025, Art. 1, I");
 });
+
+/* ---------------- Vigia de alíquotas ---------------- */
+import { dataConsulta, compararLeituras } from "../scripts/vigiar-aliquotas.js";
+
+test("vigia: consulta nunca antes de 01/01/2027", () => {
+  assert.equal(dataConsulta(new Date("2026-12-20T12:00:00Z")), "2027-01-01");
+  assert.equal(dataConsulta(new Date("2027-03-05T12:00:00Z")), "2027-03-05");
+});
+
+test("vigia: aponta só o que mudou", () => {
+  assert.deepEqual(compararLeituras({ a: 1, b: 2 }, { a: 1, b: 3 }), [{ nome: "b", antes: 2, depois: 3 }]);
+  assert.deepEqual(compararLeituras({ a: 1 }, { a: 1 }), []);
+  assert.deepEqual(compararLeituras({}, { a: 1 }), [{ nome: "a", antes: null, depois: 1 }]);
+});

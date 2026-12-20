@@ -4,7 +4,8 @@ import { CONFIG } from "./config.js";
 import {
   parseValor, formatarMoeda, formatarNumero, formatarPercentual, formatarMoedaComSinal,
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
-  calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao
+  calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
+  lerListaPrecos, calcularListaPrecos, valorParcela
 } from "./calculos.js";
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
@@ -16,7 +17,38 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
 
 const NOMES_REGIME = { real: "Lucro Real", presumido: "Presumido" };
 const LIMITE_ALERTA = 0.03; // faixa amarela acima de 3%
-const AVISO_TEXTO = `Regras de ${CONFIG.versaoRegras} — sujeito a conferência.`;
+
+/* ---------- Marca do escritório (config.js → escritorio) ---------- */
+const ESCRITORIO = CONFIG.escritorio || {};
+const zapDigitos = String(ESCRITORIO.whatsapp || "").replace(/\D/g, "");
+const zapCompleto = zapDigitos ? (zapDigitos.length >= 12 && zapDigitos.startsWith("55") ? zapDigitos : "55" + zapDigitos) : "";
+function formatarTelefone(d) {
+  const n = d.startsWith("55") && d.length >= 12 ? d.slice(2) : d;
+  if (n.length === 11) return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+  if (n.length === 10) return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`;
+  return n;
+}
+const ASSINATURA = ESCRITORIO.nome
+  ? [ESCRITORIO.nome, zapDigitos ? `WhatsApp ${formatarTelefone(zapDigitos)}` : "", ESCRITORIO.site || ""].filter(Boolean).join(" · ")
+  : "";
+
+const AVISO_TEXTO = `Regras de ${CONFIG.versaoRegras} — sujeito a conferência.` +
+  (ASSINATURA ? `\nCalculado por ${ASSINATURA}` : "");
+
+/** Lê um arquivo de texto (UTF-8 ou o padrão do Excel no Windows). */
+async function lerArquivoTexto(arquivo) {
+  const buffer = await arquivo.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder("windows-1252").decode(buffer);
+  }
+}
+
+/** Monta texto separado por TAB, que cola direto em colunas no Excel. */
+function paraExcel(linhas) {
+  return linhas.map((l) => l.map((c) => String(c ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
+}
 
 function dataHoraAgora() {
   const d = new Date();
@@ -25,7 +57,7 @@ function dataHoraAgora() {
 }
 
 function rodapeImpressao(extra = "") {
-  return `<p class="rodape-impressao">Gerado em ${esc(dataHoraAgora())} · Regras de ${esc(CONFIG.versaoRegras)}${extra ? " · " + esc(extra) : ""} · Ferramenta de apoio: confira antes de usar.</p>`;
+  return `<p class="rodape-impressao">${ASSINATURA ? `Elaborado por ${esc(ASSINATURA)}<br>` : ""}Gerado em ${esc(dataHoraAgora())} · Regras de ${esc(CONFIG.versaoRegras)}${extra ? " · " + esc(extra) : ""} · Ferramenta de apoio: confira antes de usar.</p>`;
 }
 
 /* =================================================================== */
@@ -124,6 +156,7 @@ document.addEventListener("click", (ev) => {
     const t = tela.texto();
     if (t) abrirWhatsApp(t); else feedbackBotao(botao, "Nada a enviar");
   } else if (acao === "pdf") imprimir();
+  else if (acao === "excel" && tela.excel) copiarComFeedback(botao, tela.excel());
 });
 
 /* =================================================================== */
@@ -291,6 +324,9 @@ window.addEventListener("hashchange", mostrarTela);
     $("#estoque-total").textContent = formatarMoeda(resultado.totalCredito);
     $("#estoque-resumo").textContent =
       `${resultado.qtdMarcados} ${resultado.qtdMarcados === 1 ? "item marcado" : "itens marcados"} de ${resultado.qtdValidos} — base ${formatarMoeda(resultado.totalBase).replace(" ", "\u00a0")}`;
+    $("#estoque-parcelas").textContent = resultado.totalCredito > 0
+      ? `Uso em ${CONFIG.parcelasCreditoEstoque} parcelas de ${formatarMoeda(valorParcela(resultado.totalCredito, CONFIG.parcelasCreditoEstoque))}`
+      : "";
     const e = $("#estoque-erros");
     e.hidden = resultado.qtdErros === 0;
     e.textContent = resultado.qtdErros === 1 ? "1 linha com problema" : `${resultado.qtdErros} linhas com problema`;
@@ -357,16 +393,6 @@ window.addEventListener("hashchange", mostrarTela);
     salvar();
   }
 
-  async function lerArquivo(arquivo) {
-    const buffer = await arquivo.arrayBuffer();
-    try {
-      return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-    } catch {
-      // CSV salvo pelo Excel no Windows costuma vir em Windows-1252
-      return new TextDecoder("windows-1252").decode(buffer);
-    }
-  }
-
   $("#estoque-ler").addEventListener("click", () => {
     const texto = inTexto.value;
     if (!texto.trim()) { mensagem("Cole a lista no campo acima primeiro.", true); inTexto.focus(); return; }
@@ -382,7 +408,7 @@ window.addEventListener("hashchange", mostrarTela);
       return;
     }
     try {
-      const texto = await lerArquivo(arquivo);
+      const texto = await lerArquivoTexto(arquivo);
       inTexto.value = texto;
       importar(texto);
     } catch {
@@ -436,6 +462,7 @@ window.addEventListener("hashchange", mostrarTela);
         `Itens marcados: ${resultado.qtdMarcados} de ${resultado.qtdValidos}`,
         `Base: ${formatarMoeda(resultado.totalBase)} × ${formatarPercentual(resultado.percentual)}`,
         `Crédito total: ${formatarMoeda(resultado.totalCredito)}`,
+        resultado.totalCredito > 0 ? `Uso em ${CONFIG.parcelasCreditoEstoque} parcelas de ${formatarMoeda(valorParcela(resultado.totalCredito, CONFIG.parcelasCreditoEstoque))} — apropriar até ${CONFIG.prazoCreditoEstoque}` : null,
         AVISO_TEXTO
       ].filter(Boolean).join("\n");
     },
@@ -455,6 +482,7 @@ window.addEventListener("hashchange", mostrarTela);
         <p><strong>Data-base do inventário:</strong> ${esc(CONFIG.dataBaseEstoque)}</p>
         <p><strong>Percentual aplicado:</strong> ${esc(formatarPercentual(r.percentual))} sobre o valor dos itens marcados</p>
         <p class="destaque">Crédito total: ${esc(formatarMoeda(r.totalCredito))}</p>
+        <p><strong>Utilização:</strong> ${CONFIG.parcelasCreditoEstoque} parcelas mensais de ${esc(formatarMoeda(valorParcela(r.totalCredito, CONFIG.parcelasCreditoEstoque)))} · <strong>Prazo para apropriar:</strong> até ${esc(CONFIG.prazoCreditoEstoque)}</p>
         <table>
           <thead><tr><th>Descrição</th><th>NCM</th><th class="num">Valor</th><th class="num">Crédito</th></tr></thead>
           <tbody>${corpo}</tbody>
@@ -467,8 +495,22 @@ window.addEventListener("hashchange", mostrarTela);
         <p><em>Crédito do item = valor × ${esc(formatarPercentual(r.percentual))}. Valores por item arredondados para exibição; o total é calculado sobre a base sem arredondamento.</em></p>
         ${r.qtdErros ? `<p><em>${r.qtdErros} ${r.qtdErros === 1 ? "linha da lista foi ignorada" : "linhas da lista foram ignoradas"} por valor inválido.</em></p>` : ""}
         ${rodapeImpressao()}`;
+    },
+    excel() {
+      if (!resultado || itens.length === 0) return "";
+      const linhas = [["Descrição", "NCM", "Valor", "Tem direito", "Crédito"]];
+      resultado.itens.forEach((x) => {
+        if (x.erro) return;
+        linhas.push([x.descricao, x.ncm, formatarNumero(x.valor), x.marcado ? "Sim" : "Não", x.marcado ? formatarNumero(x.credito) : ""]);
+      });
+      linhas.push(["Total marcado", "", formatarNumero(resultado.totalBase), "", formatarNumero(resultado.totalCredito)]);
+      return paraExcel(linhas);
     }
   };
+
+  $("#estoque-prazo").textContent =
+    `O crédito deve ser apropriado até ${CONFIG.prazoCreditoEstoque} e é usado em ${CONFIG.parcelasCreditoEstoque} parcelas mensais, só para abater CBS. ` +
+    `Itens importados têm outra base (PIS/Cofins-Importação pago) — deixe-os desmarcados e calcule à parte.`;
 
   // Recupera a lista salva neste aparelho
   const salvo = armazenamento.ler(CHAVE);
@@ -480,6 +522,168 @@ window.addEventListener("hashchange", mostrarTela);
   } else {
     renderizar();
   }
+})();
+
+/* =================================================================== */
+/* Lista de preços                                                      */
+/* =================================================================== */
+
+(function telaLista() {
+  const CHAVE = "reformaFacil.lista.v1";
+  const inTexto = $("#lista-texto");
+  const inArquivo = $("#lista-arquivo");
+  const tbody = $("#lista-linhas");
+  const msg = $("#lista-mensagem");
+  const botoesRegime = $$("[data-regime-lista]");
+  let regime = "real";
+  let texto = "";
+  let resultado = null;
+
+  function mensagem(t, erro = false) {
+    msg.textContent = t;
+    msg.classList.toggle("erro", erro);
+    msg.hidden = !t;
+  }
+
+  function salvar() {
+    armazenamento.gravar(CHAVE, { texto, regime });
+  }
+
+  function calcular() {
+    const { itens } = lerListaPrecos(texto);
+    resultado = itens.length ? calcularListaPrecos(itens, regime) : null;
+    $("#lista-area").hidden = !resultado;
+    if (!resultado) { tbody.innerHTML = ""; return; }
+
+    $("#lista-variacao").textContent = formatarPercentualComSinal(resultado.variacaoMedia);
+    $("#lista-resumo").textContent =
+      `${resultado.qtdValidos} ${resultado.qtdValidos === 1 ? "preço convertido" : "preços convertidos"} · ${NOMES_REGIME[regime]}: ` +
+      `PIS/Cofins ${formatarPercentual(CONFIG.pisCofins[regime])} → CBS ${formatarPercentual(CONFIG.cbs)} + IBS ${formatarPercentual(CONFIG.ibs)}`;
+    const e = $("#lista-erros");
+    e.hidden = resultado.qtdErros === 0;
+    e.textContent = resultado.qtdErros === 1 ? "1 linha com problema (fora da conta)" : `${resultado.qtdErros} linhas com problema (fora da conta)`;
+    $("#lista-alerta").hidden = !(resultado.variacaoMedia > LIMITE_ALERTA);
+
+    tbody.innerHTML = resultado.itens.map((x) => x.erro
+      ? `<tr class="com-erro"><td>${esc(x.descricao) || "<em>(sem descrição)</em>"}<span class="motivo-erro">Linha ${x.linha}: ${esc(x.erro)}</span></td>
+          <td class="num">${esc(x.precoTexto)}</td><td class="num">—</td></tr>`
+      : `<tr><td>${esc(x.descricao) || `<em>Linha ${x.linha}</em>`}</td>
+          <td class="num">${formatarNumero(x.preco)}</td>
+          <td class="num"><strong>${formatarNumero(x.resultado.precoNovo)}</strong><span class="variacao">${formatarPercentualComSinal(x.resultado.diferencaPct)}</span></td></tr>`
+    ).join("");
+  }
+
+  function converter(t) {
+    texto = t;
+    calcular();
+    salvar();
+    if (!resultado) { mensagem("Nenhum preço encontrado. Cole 2 colunas: Produto e Preço atual.", true); return; }
+    mensagem(`${resultado.qtdValidos} ${resultado.qtdValidos === 1 ? "preço convertido" : "preços convertidos"}.` +
+      (resultado.qtdErros ? ` ${resultado.qtdErros} com problema (em vermelho).` : "") +
+      " Use “Copiar para Excel” para levar a tabela nova para a planilha.");
+  }
+
+  botoesRegime.forEach((b) => b.addEventListener("click", () => {
+    regime = b.dataset.regimeLista;
+    botoesRegime.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    calcular();
+    salvar();
+  }));
+
+  $("#lista-ler").addEventListener("click", () => {
+    if (!inTexto.value.trim()) { mensagem("Cole a lista no campo acima primeiro.", true); inTexto.focus(); return; }
+    converter(inTexto.value);
+  });
+
+  inArquivo.addEventListener("change", async () => {
+    const arquivo = inArquivo.files && inArquivo.files[0];
+    if (!arquivo) return;
+    if (/\.xlsx?$/i.test(arquivo.name)) {
+      mensagem("Arquivo do Excel não é lido direto. No Excel: Arquivo → Salvar como → CSV (separado por ponto e vírgula). Ou copie as colunas e cole acima.", true);
+    } else {
+      try {
+        const t = await lerArquivoTexto(arquivo);
+        inTexto.value = t;
+        converter(t);
+      } catch {
+        mensagem("Não foi possível ler o arquivo.", true);
+      }
+    }
+    inArquivo.value = "";
+  });
+
+  $("#lista-limpar").addEventListener("click", () => {
+    if (!confirm("Apagar a lista de preços deste aparelho?")) return;
+    armazenamento.apagar(CHAVE);
+    texto = ""; inTexto.value = "";
+    calcular();
+    mensagem("Tudo limpo.");
+  });
+
+  const validos = () => (resultado ? resultado.itens.filter((x) => !x.erro) : []);
+
+  telas.lista = {
+    texto() {
+      const v = validos();
+      if (!v.length) return "";
+      const LIMITE = 40;
+      const linhas = v.slice(0, LIMITE).map((x) =>
+        `${x.descricao || "Linha " + x.linha}: ${formatarMoeda(x.preco)} → ${formatarMoeda(x.resultado.precoNovo)}`);
+      return [
+        `Preços novos com CBS/IBS (${NOMES_REGIME[regime]})`,
+        ...linhas,
+        v.length > LIMITE ? `… e mais ${v.length - LIMITE} itens (veja o PDF).` : null,
+        `Variação média: ${formatarPercentualComSinal(resultado.variacaoMedia)}`,
+        AVISO_TEXTO
+      ].filter(Boolean).join("\n");
+    },
+    excel() {
+      const v = validos();
+      if (!v.length) return "";
+      return paraExcel([
+        ["Produto", "Preço atual", "Valor sem tributo", "CBS", "IBS", "Preço novo", "Diferença %"],
+        ...v.map((x) => [
+          x.descricao, formatarNumero(x.preco), formatarNumero(x.resultado.liquido), formatarNumero(x.resultado.cbs),
+          formatarNumero(x.resultado.ibs), formatarNumero(x.resultado.precoNovo),
+          formatarPercentual(x.resultado.diferencaPct, { fixo: true })
+        ])
+      ]);
+    },
+    impressao() {
+      const v = validos();
+      return `
+        <h1>Lista de preços com CBS/IBS</h1>
+        <p><strong>Regime atual:</strong> ${esc(NOMES_REGIME[regime])} (PIS/Cofins ${esc(formatarPercentual(CONFIG.pisCofins[regime]))}) →
+          CBS ${esc(formatarPercentual(CONFIG.cbs))} + IBS ${esc(formatarPercentual(CONFIG.ibs))}</p>
+        ${resultado ? `<p class="destaque">Variação média: ${esc(formatarPercentualComSinal(resultado.variacaoMedia))}</p>` : ""}
+        <table>
+          <thead><tr><th>Produto</th><th class="num">Preço atual</th><th class="num">Valor sem tributo</th><th class="num">CBS</th><th class="num">IBS</th><th class="num">Preço novo</th><th class="num">Dif.</th></tr></thead>
+          <tbody>${v.length ? v.map((x) => `<tr>
+            <td>${esc(x.descricao || "Linha " + x.linha)}</td>
+            <td class="num">${formatarMoeda(x.preco)}</td>
+            <td class="num">${formatarMoeda(x.resultado.liquido)}</td>
+            <td class="num">${formatarMoeda(x.resultado.cbs)}</td>
+            <td class="num">${formatarMoeda(x.resultado.ibs)}</td>
+            <td class="num"><strong>${formatarMoeda(x.resultado.precoNovo)}</strong></td>
+            <td class="num">${formatarPercentualComSinal(x.resultado.diferencaPct)}</td>
+          </tr>`).join("") : `<tr><td colspan="7">Nenhum preço.</td></tr>`}</tbody>
+        </table>
+        <p><em>Preço novo = preço atual × (1 − PIS/Cofins) + CBS + IBS sobre esse valor. Não considera créditos das compras, que podem reduzir o custo real.</em></p>
+        ${rodapeImpressao()}`;
+    }
+  };
+
+  // Recupera a última lista deste aparelho
+  const salvo = armazenamento.ler(CHAVE);
+  if (salvo && typeof salvo.texto === "string" && salvo.texto.trim()) {
+    texto = salvo.texto;
+    inTexto.value = texto;
+    if (salvo.regime === "presumido") {
+      regime = "presumido";
+      botoesRegime.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.regimeLista === "presumido")));
+    }
+  }
+  calcular();
 })();
 
 /* =================================================================== */
@@ -594,6 +798,18 @@ window.addEventListener("hashchange", mostrarTela);
 /* =================================================================== */
 /* Início                                                               */
 /* =================================================================== */
+
+if (ESCRITORIO.nome) {
+  const el = $("#inicio-escritorio");
+  el.textContent = `por ${ESCRITORIO.nome}`;
+  el.hidden = false;
+}
+if (zapCompleto) {
+  const a = $("#inicio-contato");
+  a.href = "https://wa.me/" + zapCompleto;
+  a.textContent = ESCRITORIO.nome ? `Falar com ${ESCRITORIO.nome}` : "Falar com o escritório no WhatsApp";
+  a.hidden = false;
+}
 
 $$("[data-versao-regras]").forEach((el) => {
   el.textContent = `Regras de ${CONFIG.versaoRegras} — confira antes de usar.`;

@@ -28,11 +28,14 @@
     <!-- ===================== Tela inicial ===================== -->
     <section id="tela-inicio" class="tela" data-titulo="Reforma Fácil">
       <h1 class="titulo-app" tabindex="-1">Reforma Fácil</h1>
+      <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
         <a class="botao botao-grande" href="#preco">Preço novo</a>
+        <a class="botao botao-grande" href="#lista">Lista de preços</a>
         <a class="botao botao-grande" href="#estoque">Crédito do estoque</a>
         <a class="botao botao-grande" href="#codigo">Achar o código</a>
       </nav>
+      <a class="botao botao-contato" id="inicio-contato" href="#" target="_blank" rel="noopener" hidden>Falar com o escritório no WhatsApp</a>
       <footer class="rodape"><span data-versao-regras></span></footer>
     </section>
 
@@ -90,6 +93,74 @@
       <footer class="rodape"><span data-versao-regras></span></footer>
     </section>
 
+    <!-- ===================== Lista de preços ===================== -->
+    <section id="tela-lista" class="tela" data-titulo="Lista de preços" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Lista de preços</h1>
+
+      <div class="campo">
+        <label for="lista-texto">Colar lista <span class="rotulo-extra">(Produto | Preço atual)</span></label>
+        <textarea id="lista-texto" rows="6" spellcheck="false" autocomplete="off"
+          placeholder="Copie do Excel as colunas do produto e do preço e cole aqui.&#10;Ex.: Arroz 5kg&#9;24,90"></textarea>
+        <button type="button" class="botao botao-primario" id="lista-ler">Converter lista</button>
+      </div>
+
+      <div class="campo">
+        <label for="lista-arquivo">ou Enviar arquivo (.csv)</label>
+        <input id="lista-arquivo" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain">
+      </div>
+
+      <fieldset class="campo alternar">
+        <legend>Regime atual</legend>
+        <div class="alternar-botoes">
+          <button type="button" data-regime-lista="real" aria-pressed="true">Lucro Real</button>
+          <button type="button" data-regime-lista="presumido" aria-pressed="false">Presumido</button>
+        </div>
+      </fieldset>
+
+      <p class="mensagem" id="lista-mensagem" role="status" hidden></p>
+
+      <div id="lista-area" hidden>
+        <div class="resultado" aria-live="polite">
+          <p class="resultado-rotulo">Variação média dos preços</p>
+          <p class="resultado-numero" id="lista-variacao">—</p>
+          <p class="resultado-linha" id="lista-resumo"></p>
+          <p class="resultado-linha texto-erro" id="lista-erros" hidden></p>
+        </div>
+
+        <p class="faixa-alerta" id="lista-alerta" role="status" hidden>
+          <strong>Atenção:</strong> aumento relevante — vale revisar créditos e margem com o cliente.
+        </p>
+
+        <div class="tabela-rolagem">
+          <table class="tabela-estoque tabela-precos">
+            <thead>
+              <tr>
+                <th scope="col">Produto</th>
+                <th scope="col" class="num">Atual (R$)</th>
+                <th scope="col" class="num">Novo (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="lista-linhas"></tbody>
+          </table>
+        </div>
+
+        <div data-acoes="lista">
+          <button type="button" class="botao botao-largo" data-acao="excel">Copiar para Excel</button>
+          <div class="acoes">
+            <button type="button" class="botao" data-acao="copiar">Copiar</button>
+            <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+            <button type="button" class="botao" data-acao="pdf">PDF</button>
+          </div>
+        </div>
+        <p class="nota">Não considera créditos das compras, que podem reduzir o custo real.</p>
+
+        <button type="button" class="botao botao-perigo" id="lista-limpar">Limpar tudo</button>
+      </div>
+
+      <footer class="rodape"><span data-versao-regras></span></footer>
+    </section>
+
     <!-- ===================== Tela 2 — Crédito do estoque ===================== -->
     <section id="tela-estoque" class="tela" data-titulo="Crédito do estoque" hidden>
       <a class="voltar" href="#">← Voltar</a>
@@ -114,6 +185,7 @@
           <p class="resultado-rotulo">Crédito total</p>
           <p class="resultado-numero" id="estoque-total">R$ 0,00</p>
           <p class="resultado-linha" id="estoque-resumo"></p>
+          <p class="resultado-linha" id="estoque-parcelas"></p>
           <p class="resultado-linha texto-erro" id="estoque-erros" hidden></p>
         </div>
 
@@ -123,6 +195,7 @@
         </div>
 
         <p class="ajuda">Marque os itens com direito ao crédito presumido (ex.: adquiridos no regime cumulativo, com substituição tributária ou monofásicos). Confira a regra do regulamento da CBS.</p>
+        <p class="ajuda" id="estoque-prazo"></p>
 
         <div class="linha-botoes">
           <button type="button" class="botao" id="estoque-marcar">Marcar todos</button>
@@ -143,10 +216,13 @@
           </table>
         </div>
 
-        <div class="acoes" data-acoes="estoque">
-          <button type="button" class="botao" data-acao="copiar">Copiar</button>
-          <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
-          <button type="button" class="botao" data-acao="pdf">PDF</button>
+        <div data-acoes="estoque">
+          <button type="button" class="botao botao-largo" data-acao="excel">Copiar para Excel</button>
+          <div class="acoes">
+            <button type="button" class="botao" data-acao="copiar">Copiar</button>
+            <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+            <button type="button" class="botao" data-acao="pdf">PDF</button>
+          </div>
         </div>
 
         <button type="button" class="botao botao-perigo" id="estoque-limpar">Limpar tudo</button>

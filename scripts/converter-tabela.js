@@ -287,6 +287,15 @@ async function principal(args) {
   const saida = resolve(argumento("--saida", args) || resolve(raiz, "data/cclasstrib.json"));
   const json = { versao, exemplo: false, fonte, geradoEm: new Date().toISOString().slice(0, 10), itens };
 
+  // Sem mudança nos códigos: não regrava (evita atualizações à toa).
+  try {
+    const atual = JSON.parse(readFileSync(saida, "utf8"));
+    if (!atual.exemplo && JSON.stringify(atual.itens) === JSON.stringify(itens) && !argumento("--versao", args)) {
+      console.log(`Sem mudanças: os ${itens.length} códigos são iguais aos de ${saida}. Nada foi gravado.`);
+      return;
+    }
+  } catch { /* arquivo ainda não existe ou é inválido: grava */ }
+
   mkdirSync(dirname(saida), { recursive: true });
   writeFileSync(saida, JSON.stringify(json, null, 1) + "\n", "utf8");
   console.log(`OK: ${itens.length} códigos gravados em ${saida}`);
