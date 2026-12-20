@@ -73,7 +73,7 @@ function montarAviso(mudancas, data) {
     "",
     "**O que fazer:**",
     "1. Confira se a mudança vale para o app (lei, resolução do Senado ou decreto). A Calculadora às vezes fica atrás da lei.",
-    "2. Se valer: edite o `config.js` (lápis ✏️ no GitHub), ajuste o número e mude `versaoRegras`. Ou peça ao Claude: *\"atualize o Reforma Fácil com a nova alíquota\"*.",
+    "2. Se valer: edite o `config.js` (lápis ✏️ no GitHub), ajuste o número e mude `versaoRegras`. Ou peça ao Claude: *\"atualize o Reforma Contábil com a nova alíquota\"*.",
     "3. Se for só a versão da base de dados, normalmente não há nada a fazer: a tabela de códigos já se atualiza sozinha.",
     "",
     "Feche este aviso depois de conferir."

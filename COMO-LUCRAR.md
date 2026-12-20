@@ -1,4 +1,4 @@
-# Como ganhar dinheiro com o Reforma Fácil
+# Como ganhar dinheiro com o Reforma Contábil
 
 Duas rendas, ambas **sem custo fixo**:
 
@@ -78,14 +78,14 @@ O único "custo" é imposto sobre a renda. Como pessoa física, a renda entra no
 
 ## 3. Marca do escritório (grátis)
 
-No `config.js`, preencha `escritorio` (nome, WhatsApp, site). O nome aparece na tela inicial, num botão de WhatsApp, em todo texto enviado e em todo PDF. Para vender versões com a marca de outros escritórios, peça ao Claude: *"crie uma versão do Reforma Fácil para o escritório X"*.
+No `config.js`, preencha `escritorio` (nome, WhatsApp, site). O nome aparece na tela inicial, num botão de WhatsApp, em todo texto enviado e em todo PDF. Para vender versões com a marca de outros escritórios, peça ao Claude: *"crie uma versão do Reforma Contábil para o escritório X"*.
 
 ---
 
 ## 4. Mensagens prontas
 
 **Para vender a assinatura (grupos de contadores, status, Instagram)**
-> Reforma Tributária sem dor de cabeça: o Reforma Fácil calcula o preço novo com CBS/IBS, converte a tabela de preços inteira, apura o crédito do estoque com memória em PDF e acha o cClassTrib oficial. Prazos e notícias oficiais atualizados sozinhos. R$ 19,90/mês, no celular: https://sergiodamota.github.io/reforma-facil/
+> Reforma Tributária sem dor de cabeça: o Reforma Contábil calcula o preço novo com CBS/IBS, converte a tabela de preços inteira, apura o crédito do estoque com memória em PDF, acha o cClassTrib oficial e baixa uma planilha completa da reforma com um toque. Prazos e notícias oficiais atualizados sozinhos. R$ 19,90/mês, no celular: https://sergiodamota.github.io/reforma-facil/
 
 **Para o contador oferecer o crédito do estoque ao cliente**
 > Olá, [nome]! A partir de 2027 entra a CBS, e as empresas podem ter crédito sobre o estoque de 31/12/2026 — pode ser um valor alto, abatido em 12 meses. O prazo é 30/06/2027. Posso fazer o levantamento? Preciso da planilha do inventário (descrição, NCM e valor).

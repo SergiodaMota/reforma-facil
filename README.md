@@ -1,4 +1,4 @@
-# Reforma Fácil
+# Reforma Contábil
 
 **Abrir o app:** https://sergiodamota.github.io/reforma-facil/
 
@@ -11,7 +11,9 @@ Quatro ferramentas:
 3. **Crédito do estoque** — calcula o crédito presumido de CBS sobre o estoque de abertura (inventário de 31/12/2026), mostra as 12 parcelas e o prazo, e gera a memória de cálculo em PDF e em Excel.
 4. **Achar o código** — busca cClassTrib / CST / redução de alíquota por palavra ou código, na tabela oficial vigente em 01/01/2027.
 
-**Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.
+E mais: **Planilha completa da reforma** — um botão na tela inicial busca os dados oficiais mais recentes (coletados de hora em hora pelo robô na Receita, na Fazenda e no Senado) e baixa um Excel (.xlsx) com abas: Resumo, Alíquotas, Prazos, Novidades (com link), Códigos cClassTrib (com filtro) e Links oficiais. Montado no próprio aparelho, sem biblioteca e sem servidor (`planilha.js`).
+
+**Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas e a planilha completa — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.
 
 **Para ganhar dinheiro com o app** (serviços, preços sugeridos, mensagens prontas, versões para outros escritórios): veja [COMO-LUCRAR.md](COMO-LUCRAR.md).
 
@@ -177,6 +179,7 @@ Os valores são calculados com precisão total e arredondados (2 casas, meio par
 | `app.js` | Navegação, telas, Copiar/WhatsApp/PDF |
 | `calculos.js` | Só as contas (testadas) |
 | `config.js` | **Todas as alíquotas**, prazos, links, Pix/preços e a marca do escritório |
+| `planilha.js` | Monta a planilha Excel (.xlsx) da reforma no próprio aparelho |
 | `licenca.js` | Confere os códigos de acesso (assinatura digital, sem servidor) |
 | `scripts/buscar-novidades.js`, `data/novidades.json` | Notícias oficiais da reforma (robô a cada hora) |
 | `COMO-LUCRAR.md` | Guia de serviços, preços e mensagens prontas |

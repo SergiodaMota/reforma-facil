@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Reforma Fácil</title>
-  <meta name="description" content="Preço novo com CBS/IBS, crédito do estoque e busca de cClassTrib. Funciona offline; nenhum dado sai do aparelho.">
+  <title>Reforma Contábil</title>
+  <meta name="description" content="Para contadores: preço novo com CBS/IBS, lista de preços, crédito do estoque, cClassTrib e planilha completa da reforma em Excel. Funciona offline; nenhum dado sai do aparelho.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
-  <meta property="og:title" content="Reforma Fácil — CBS/IBS na prática">
-  <meta property="og:description" content="Preço novo com CBS/IBS, crédito do estoque de abertura e busca de cClassTrib. Grátis, funciona offline e nenhum dado sai do celular.">
+  <meta property="og:title" content="Reforma Contábil — CBS/IBS na prática">
+  <meta property="og:description" content="Para contadores: preço novo com CBS/IBS, lista de preços, crédito do estoque, cClassTrib e planilha completa da reforma em Excel. Funciona offline e nenhum dado sai do celular.">
   <meta property="og:url" content="https://sergiodamota.github.io/reforma-facil/">
   <meta property="og:image" content="https://sergiodamota.github.io/reforma-facil/icon-512.png">
   <meta property="og:image:width" content="512">
@@ -26,8 +26,8 @@
   <main id="app">
 
     <!-- ===================== Tela inicial ===================== -->
-    <section id="tela-inicio" class="tela" data-titulo="Reforma Fácil">
-      <h1 class="titulo-app" tabindex="-1">Reforma Fácil</h1>
+    <section id="tela-inicio" class="tela" data-titulo="Reforma Contábil">
+      <h1 class="titulo-app" tabindex="-1">Reforma Contábil</h1>
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
         <a class="botao botao-grande" href="#preco">Preço novo</a>
@@ -37,6 +37,13 @@
       </nav>
       <a class="botao botao-contato" id="inicio-contato" href="#" target="_blank" rel="noopener" hidden>Falar com o escritório no WhatsApp</a>
       <a class="botao botao-contato" id="inicio-plano" href="#plano" hidden>Plano Profissional</a>
+
+      <section class="bloco" id="bloco-planilha" aria-labelledby="titulo-planilha">
+        <h2 id="titulo-planilha">Planilha completa da reforma</h2>
+        <p class="ajuda">Busca as informações oficiais mais recentes (Receita, Fazenda e Senado) e monta um Excel pronto, em abas: alíquotas, prazos, novidades com link, os códigos cClassTrib e os sites oficiais.</p>
+        <button type="button" class="botao botao-largo" id="inicio-planilha">Buscar e baixar planilha (Excel)</button>
+        <p class="ajuda" id="planilha-msg" role="status" hidden></p>
+      </section>
 
       <section class="bloco" id="bloco-prazos" aria-labelledby="titulo-prazos" hidden>
         <h2 id="titulo-prazos">Próximos prazos</h2>
@@ -272,6 +279,7 @@
           <li>Preço novo e Lista de preços com CBS/IBS</li>
           <li>Crédito do estoque com memória de cálculo em PDF</li>
           <li>Achar o código (cClassTrib oficial, atualizado todo dia)</li>
+          <li>Planilha completa da reforma em Excel, com um toque</li>
           <li>Copiar para Excel e enviar pelo WhatsApp</li>
         </ul>
 

@@ -1,4 +1,4 @@
-// Reforma Fácil — navegação, telas, Copiar/WhatsApp/PDF.
+// Reforma Contábil — navegação, telas, Copiar/WhatsApp/PDF.
 // Os cálculos ficam em calculos.js; as alíquotas, em config.js.
 import { CONFIG } from "./config.js";
 import {
@@ -8,6 +8,7 @@ import {
   lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
+import { montarAbasReforma, montarXlsx } from "./planilha.js";
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
@@ -165,7 +166,7 @@ function telaAtual() {
 
 function montarImpressao() {
   if (TELAS_PAGAS.includes(telaAtual()) && !temPlano()) {
-    $("#impressao").innerHTML = `<h1>Recurso do Plano Profissional</h1><p>O PDF faz parte do Plano Profissional do Reforma Fácil. Ative em: Tela inicial → Plano Profissional.</p>`;
+    $("#impressao").innerHTML = `<h1>Recurso do Plano Profissional</h1><p>O PDF faz parte do Plano Profissional do Reforma Contábil. Ative em: Tela inicial → Plano Profissional.</p>`;
     return;
   }
   const tela = telas[telaAtual()];
@@ -212,7 +213,7 @@ function mostrarTela() {
   }
   $$(".tela").forEach((s) => { s.hidden = s.id !== "tela-" + nome; });
   const secao = $("#tela-" + nome);
-  document.title = nome === "inicio" ? "Reforma Fácil" : `${secao.dataset.titulo} — Reforma Fácil`;
+  document.title = nome === "inicio" ? "Reforma Contábil" : `${secao.dataset.titulo} — Reforma Contábil`;
   window.scrollTo(0, 0);
   const h1 = $("h1", secao);
   if (h1 && document.readyState === "complete") h1.focus({ preventScroll: true });
@@ -762,7 +763,7 @@ window.addEventListener("hashchange", mostrarTela);
   function atualizarZap() {
     const zap = String(VENDA.whatsapp || "").replace(/\D/g, "");
     const numero = zap ? (zap.startsWith("55") && zap.length >= 12 ? zap : "55" + zap) : "";
-    const texto = `Olá! Paguei o Plano Profissional ${plano} do Reforma Fácil (${formatarMoeda(valor())}). Segue o comprovante. Meu nome/escritório: `;
+    const texto = `Olá! Paguei o Plano Profissional ${plano} do Reforma Contábil (${formatarMoeda(valor())}). Segue o comprovante. Meu nome/escritório: `;
     $("#plano-zap").href = `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
   }
 
@@ -888,7 +889,7 @@ window.addEventListener("hashchange", mostrarTela);
       $("#lic-info").textContent = `Código para ${nome} — ${validadeTexto}`;
       $("#lic-codigo").value = codigo;
       const endereco = location.href.split("#")[0];
-      const texto = `Olá, ${nome}! Seu código do Plano Profissional do Reforma Fácil (${validadeTexto}):\n\n${codigo}\n\nComo ativar: abra ${endereco}#plano , cole o código e toque em Ativar.`;
+      const texto = `Olá, ${nome}! Seu código do Plano Profissional do Reforma Contábil (${validadeTexto}):\n\n${codigo}\n\nComo ativar: abra ${endereco}#plano , cole o código e toque em Ativar.`;
       $("#lic-zap").href = "https://wa.me/?text=" + encodeURIComponent(texto);
       $("#lic-resultado").hidden = false;
       mensagem("");
@@ -1091,6 +1092,53 @@ function mostrarLinks() {
     .map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.nome)}</a></li>`)
     .join("");
 }
+
+async function buscarJson(caminho) {
+  try {
+    const r = await fetch(caminho, { cache: "no-store" });
+    if (r.ok) return await r.json();
+  } catch { /* sem internet: o service worker devolve a cópia guardada, se houver */ }
+  return null;
+}
+
+function baixarArquivo(bytes, nome, tipo) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+$("#inicio-planilha").addEventListener("click", async () => {
+  if (!temPlano()) {
+    irParaPlano("A planilha completa da reforma faz parte do Plano Profissional.");
+    return;
+  }
+  const botao = $("#inicio-planilha");
+  const aviso = $("#planilha-msg");
+  botao.disabled = true;
+  aviso.hidden = false;
+  aviso.textContent = "Buscando os dados oficiais mais recentes…";
+  try {
+    const [codigos, novidades, vigia, status] = await Promise.all([
+      buscarJson("data/cclasstrib.json"), buscarJson("data/novidades.json"),
+      buscarJson("data/vigia.json"), buscarJson("data/status.json"),
+    ]);
+    const licenciado = COBRANCA_ATIVA && LICENCA && LICENCA.ok ? LICENCA.nome : (CONFIG.escritorio && CONFIG.escritorio.nome) || "";
+    const abas = montarAbasReforma({ config: CONFIG, codigos, novidades, vigia, status, hojeIso: hojeIso(), licenciado });
+    const nome = `reforma-tributaria-${hojeIso()}.xlsx`;
+    baixarArquivo(montarXlsx(abas), nome, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    const quando = status && status.conferidoEm ? ` Dados oficiais conferidos em ${dataBr(status.conferidoEm)}.` : "";
+    aviso.textContent = `Pronto: ${nome} foi baixada. Abra no Excel ou no Google Planilhas.${quando}`;
+  } catch {
+    aviso.textContent = "Não deu para montar a planilha agora. Tente de novo em instantes.";
+  } finally {
+    botao.disabled = false;
+  }
+});
 
 mostrarPrazos();
 mostrarLinks();
