@@ -5,7 +5,7 @@ import {
   parseValor, formatarMoeda, formatarNumero, formatarPercentual, formatarMoedaComSinal,
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx } from "./planilha.js";
@@ -223,6 +223,44 @@ function mostrarTela() {
 window.addEventListener("hashchange", mostrarTela);
 
 /* =================================================================== */
+/* Redução de alíquota (cClassTrib) — usada no Preço novo e na Lista    */
+/* =================================================================== */
+
+// Redução escolhida no "Achar o código", à espera da tela que vai usá-la.
+let reducaoPendente = null;
+
+function controleReducao(raiz, aoMudar) {
+  const botoes = $$("[data-red]", raiz);
+  const info = $("[data-red-info]", raiz);
+  const ajudaPadrao = info.innerHTML;
+  let atual = { cbs: 0, ibs: 0, codigo: null, texto: "" };
+
+  function definir(red, avisar = true) {
+    atual = { cbs: Number(red.cbs) || 0, ibs: Number(red.ibs) || 0, codigo: red.codigo || null, texto: red.texto || "" };
+    botoes.forEach((b) => b.setAttribute("aria-pressed",
+      String(atual.cbs === atual.ibs && Number(b.dataset.red) === atual.cbs)));
+    info.innerHTML = atual.codigo
+      ? `<strong>cClassTrib ${esc(atual.codigo)}</strong> — ${esc(descreverReducao(atual.ibs, atual.cbs))}${atual.texto ? `<br>${esc(atual.texto)}` : ""}`
+      : ajudaPadrao;
+    if (avisar) aoMudar();
+  }
+  botoes.forEach((b) => b.addEventListener("click", () => {
+    const n = Number(b.dataset.red);
+    definir({ cbs: n, ibs: n });
+  }));
+  return {
+    valor: () => ({ cbs: atual.cbs, ibs: atual.ibs }),
+    definir,
+    estado: () => ({ ...atual }),
+    /** Ex.: "Redução de 60% (cClassTrib 011002)" — vazio quando não há redução. */
+    descricao() {
+      if (!atual.cbs && !atual.ibs) return "";
+      return descreverReducao(atual.ibs, atual.cbs) + (atual.codigo ? ` (cClassTrib ${atual.codigo})` : "");
+    },
+  };
+}
+
+/* =================================================================== */
 /* Tela 1 — Preço novo                                                  */
 /* =================================================================== */
 
@@ -232,6 +270,7 @@ window.addEventListener("hashchange", mostrarTela);
   const botoesRegime = $$("[data-regime]");
   let regime = "real";
   let ultimo = null; // último resultado válido
+  const reducao = controleReducao($('[data-reducao="preco"]'), () => atualizar());
 
   function aliquotaPersonalizada() {
     const txt = inPers.value.trim();
@@ -265,8 +304,9 @@ window.addEventListener("hashchange", mostrarTela);
       return;
     }
 
-    const r = calcularPrecoNovo(preco, regime, { pisCofins: pers });
+    const r = calcularPrecoNovo(preco, regime, { pisCofins: pers, reducao: reducao.valor() });
     r.personalizado = pers !== undefined;
+    r.textoReducao = reducao.descricao();
     ultimo = r;
 
     $("#preco-novo").textContent = formatarMoeda(r.precoNovo);
@@ -297,15 +337,22 @@ window.addEventListener("hashchange", mostrarTela);
   inPers.addEventListener("input", atualizar);
 
   telas.preco = {
+    aoMostrar() {
+      if (reducaoPendente && reducaoPendente.destino === "preco") {
+        reducao.definir(reducaoPendente);
+        reducaoPendente = null;
+      }
+    },
     texto() {
       const r = ultimo;
       if (!r) return "";
       return [
         `Preço atual: ${formatarMoeda(r.precoAtual)} (${descricaoRegime(r)})`,
         `Preço novo com CBS/IBS: ${formatarMoeda(r.precoNovo)}`,
+        r.textoReducao || null,
         `Valor sem tributo: ${formatarMoeda(r.liquido)} | CBS: ${formatarMoeda(r.cbs)} | IBS: ${formatarMoeda(r.ibs)}`,
         AVISO_TEXTO
-      ].join("\n");
+      ].filter(Boolean).join("\n");
     },
     impressao() {
       const r = ultimo;
@@ -314,6 +361,7 @@ window.addEventListener("hashchange", mostrarTela);
         ["Preço atual", formatarMoeda(r.precoAtual)],
         ["Regime atual", NOMES_REGIME[r.regime]],
         [`PIS/Cofins embutido${r.personalizado ? " (personalizado)" : ""}`, formatarPercentual(r.aliqPisCofins)],
+        ...(r.textoReducao ? [["Tratamento (cClassTrib)", r.textoReducao]] : []),
         ["Valor sem tributo", formatarMoeda(r.liquido)],
         [`CBS (${formatarPercentual(r.aliqCbs)})`, formatarMoeda(r.cbs)],
         [`IBS (${formatarPercentual(r.aliqIbs)})`, formatarMoeda(r.ibs)],
@@ -584,6 +632,7 @@ window.addEventListener("hashchange", mostrarTela);
   let regime = "real";
   let texto = "";
   let resultado = null;
+  const reducao = controleReducao($('[data-reducao="lista"]'), () => { calcular(); salvar(); });
 
   function mensagem(t, erro = false) {
     msg.textContent = t;
@@ -592,19 +641,20 @@ window.addEventListener("hashchange", mostrarTela);
   }
 
   function salvar() {
-    armazenamento.gravar(CHAVE, { texto, regime });
+    armazenamento.gravar(CHAVE, { texto, regime, reducao: reducao.estado() });
   }
 
   function calcular() {
     const { itens } = lerListaPrecos(texto);
-    resultado = itens.length ? calcularListaPrecos(itens, regime) : null;
+    resultado = itens.length ? calcularListaPrecos(itens, regime, { reducao: reducao.valor() }) : null;
     $("#lista-area").hidden = !resultado;
     if (!resultado) { tbody.innerHTML = ""; return; }
 
     $("#lista-variacao").textContent = formatarPercentualComSinal(resultado.variacaoMedia);
     $("#lista-resumo").textContent =
       `${resultado.qtdValidos} ${resultado.qtdValidos === 1 ? "preço convertido" : "preços convertidos"} · ${NOMES_REGIME[regime]}: ` +
-      `PIS/Cofins ${formatarPercentual(CONFIG.pisCofins[regime])} → CBS ${formatarPercentual(CONFIG.cbs)} + IBS ${formatarPercentual(CONFIG.ibs)}`;
+      `PIS/Cofins ${formatarPercentual(CONFIG.pisCofins[regime])} → CBS ${formatarPercentual(aliquotaEfetiva("aliqCbs", CONFIG.cbs))} + IBS ${formatarPercentual(aliquotaEfetiva("aliqIbs", CONFIG.ibs))}` +
+      (reducao.descricao() ? ` · ${reducao.descricao()}` : "");
     const e = $("#lista-erros");
     e.hidden = resultado.qtdErros === 0;
     e.textContent = resultado.qtdErros === 1 ? "1 linha com problema (fora da conta)" : `${resultado.qtdErros} linhas com problema (fora da conta)`;
@@ -626,6 +676,11 @@ window.addEventListener("hashchange", mostrarTela);
     ).join("") + (escondidos > 0
       ? `<tr class="linha-plano"><td colspan="3">+ ${escondidos} ${escondidos === 1 ? "preço" : "preços"} — <a href="#plano">converta a lista inteira no Plano Profissional</a></td></tr>`
       : "");
+  }
+
+  function aliquotaEfetiva(campo, padrao) {
+    const item = resultado && resultado.itens.find((x) => !x.erro);
+    return item ? item.resultado[campo] : padrao;
   }
 
   function converter(t) {
@@ -681,6 +736,12 @@ window.addEventListener("hashchange", mostrarTela);
   };
 
   telas.lista = {
+    aoMostrar() {
+      if (reducaoPendente && reducaoPendente.destino === "lista") {
+        reducao.definir(reducaoPendente);
+        reducaoPendente = null;
+      }
+    },
     texto() {
       const v = validos();
       if (!v.length) return "";
@@ -689,6 +750,7 @@ window.addEventListener("hashchange", mostrarTela);
         `${x.descricao || "Linha " + x.linha}: ${formatarMoeda(x.preco)} → ${formatarMoeda(x.resultado.precoNovo)}`);
       return [
         `Preços novos com CBS/IBS (${NOMES_REGIME[regime]})`,
+        reducao.descricao() || null,
         ...linhas,
         v.length > LIMITE ? `… e mais ${v.length - LIMITE} itens (veja o PDF).` : null,
         `Variação média: ${formatarPercentualComSinal(resultado.variacaoMedia)}`,
@@ -713,6 +775,7 @@ window.addEventListener("hashchange", mostrarTela);
         <h1>Lista de preços com CBS/IBS</h1>
         <p><strong>Regime atual:</strong> ${esc(NOMES_REGIME[regime])} (PIS/Cofins ${esc(formatarPercentual(CONFIG.pisCofins[regime]))}) →
           CBS ${esc(formatarPercentual(CONFIG.cbs))} + IBS ${esc(formatarPercentual(CONFIG.ibs))}</p>
+        ${reducao.descricao() ? `<p><strong>Tratamento (cClassTrib):</strong> ${esc(reducao.descricao())}</p>` : ""}
         ${resultado ? `<p class="destaque">Variação média: ${esc(formatarPercentualComSinal(resultado.variacaoMedia))}</p>` : ""}
         <table>
           <thead><tr><th>Produto</th><th class="num">Preço atual</th><th class="num">Valor sem tributo</th><th class="num">CBS</th><th class="num">IBS</th><th class="num">Preço novo</th><th class="num">Dif.</th></tr></thead>
@@ -740,6 +803,7 @@ window.addEventListener("hashchange", mostrarTela);
       regime = "presumido";
       botoesRegime.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.regimeLista === "presumido")));
     }
+    if (salvo.reducao) reducao.definir(salvo.reducao, false);
   }
   calcular();
 })();
@@ -973,6 +1037,10 @@ window.addEventListener("hashchange", mostrarTela);
         ${x.fundamento ? `<dt>Fundamento legal</dt><dd>${esc(x.fundamento)}</dd>` : ""}
       </dl>
       <button type="button" class="botao" data-copiar-cartao="${i}">Copiar</button>
+      <div class="linha-botoes linha-usar">
+        <button type="button" class="botao" data-usar="preco" data-indice="${i}">Usar no Preço novo</button>
+        <button type="button" class="botao" data-usar="lista" data-indice="${i}">Usar na Lista</button>
+      </div>
     </article>`;
   }
 
@@ -989,6 +1057,19 @@ window.addEventListener("hashchange", mostrarTela);
 
   inBusca.addEventListener("input", buscar);
   lista.addEventListener("click", (ev) => {
+    const usar = ev.target.closest("[data-usar]");
+    if (usar) {
+      const x = resultados[Number(usar.dataset.indice)];
+      reducaoPendente = {
+        destino: usar.dataset.usar,
+        cbs: Number(x.pRedCBS) || 0,
+        ibs: Number(x.pRedIBS) || 0,
+        codigo: x.cclasstrib,
+        texto: x.descricao,
+      };
+      location.hash = "#" + usar.dataset.usar;
+      return;
+    }
     const b = ev.target.closest("[data-copiar-cartao]");
     if (!b) return;
     copiarComFeedback(b, textoCartao(resultados[Number(b.dataset.copiarCartao)]) + "\n" + AVISO_TEXTO);
@@ -1144,6 +1225,26 @@ $("#inicio-planilha").addEventListener("click", async () => {
     botao.disabled = false;
   }
 });
+
+// Agenda: todos os próximos prazos viram lembretes no calendário (7 dias e 1 dia antes).
+$("#inicio-agenda").addEventListener("click", () => {
+  const proximos = (CONFIG.prazos || []).filter((p) => diasAte(p.data) >= 0);
+  const aviso = $("#agenda-msg");
+  aviso.hidden = false;
+  if (!proximos.length) { aviso.textContent = "Não há prazos futuros para adicionar."; return; }
+  const endereco = location.origin + location.pathname;
+  const ics = montarAgendaIcs(proximos, { link: endereco });
+  baixarArquivo(new TextEncoder().encode(ics), "prazos-reforma-tributaria.ics", "text/calendar");
+  aviso.textContent = `${proximos.length} ${proximos.length === 1 ? "prazo baixado" : "prazos baixados"}. Abra o arquivo para incluir na agenda — você recebe aviso 7 dias e 1 dia antes.`;
+});
+
+// Indicar o app a um colega
+(function indicar() {
+  const endereco = location.origin + location.pathname;
+  const texto = "Olha esse app para a Reforma Tributária: calcula o preço novo com CBS/IBS, converte a tabela de preços, " +
+    "apura o crédito do estoque, acha o cClassTrib e traz as novidades oficiais. Funciona no celular: " + endereco;
+  $("#inicio-indicar").href = "https://wa.me/?text=" + encodeURIComponent(texto);
+})();
 
 mostrarPrazos();
 mostrarLinks();

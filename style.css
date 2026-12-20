@@ -590,3 +590,9 @@ input[type="file"]::file-selector-button {
 #preco-anual { white-space: pre-line; }
 
 input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) brightness(0.3); }
+
+.alternar-quatro { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.alternar-quatro button { padding: 10px 4px; font-size: 0.95rem; }
+[data-red-info] { margin-top: 8px; }
+.linha-usar { margin: 8px 0 0; }
+.linha-usar .botao { font-size: 0.92rem; padding: 10px 6px; margin-top: 0; }

@@ -115,16 +115,23 @@ export function calcularPrecoNovo(precoAtual, regime = "real", opcoes = {}) {
     : config.pisCofins[regime];
   if (!Number.isFinite(aliqPisCofins)) throw new Error("Regime desconhecido: " + regime);
 
+  // Redução de alíquota do cClassTrib (percentual: 60 = 60%; 100 = alíquota zero).
+  const red = (v) => Math.min(100, Math.max(0, Number(v) || 0));
+  const reducaoCbs = red(opcoes.reducao && opcoes.reducao.cbs);
+  const reducaoIbs = red(opcoes.reducao && opcoes.reducao.ibs);
+  const aliqCbs = config.cbs * (1 - reducaoCbs / 100);
+  const aliqIbs = config.ibs * (1 - reducaoIbs / 100);
+
   const liquido = precoAtual * (1 - aliqPisCofins);
-  const cbs = liquido * config.cbs;
-  const ibs = liquido * config.ibs;
+  const cbs = liquido * aliqCbs;
+  const ibs = liquido * aliqIbs;
   const precoNovo = liquido + cbs + ibs;
   const diferenca = precoNovo - precoAtual;
   const diferencaPct = precoAtual !== 0 ? diferenca / precoAtual : 0;
 
   return {
     precoAtual, regime, aliqPisCofins,
-    aliqCbs: config.cbs, aliqIbs: config.ibs,
+    aliqCbs, aliqIbs, reducaoCbs, reducaoIbs,
     liquido, cbs, ibs, precoNovo, diferenca, diferencaPct
   };
 }
@@ -420,4 +427,62 @@ export function montarPixCopiaECola({ chave, nome, cidade, valor, txid = "***" }
     campoEmv("62", campoEmv("05", id)) +
     "6304";
   return corpo + crc16(corpo);
+}
+
+/* ------------------------------------------------------------------ */
+/* Agenda: prazos como lembretes no calendário do celular (.ics)       */
+/* ------------------------------------------------------------------ */
+
+function textoIcs(t) {
+  return String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+// Linhas do .ics têm no máximo 75 bytes; as seguintes começam com espaço.
+function dobrarLinhaIcs(linha) {
+  const partes = [];
+  let atual = "";
+  let bytes = 0;
+  for (const ch of linha) {
+    const n = new TextEncoder().encode(ch).length;
+    if (bytes + n > (partes.length ? 74 : 75)) { partes.push(atual); atual = ""; bytes = 0; }
+    atual += ch;
+    bytes += n;
+  }
+  partes.push(atual);
+  return partes.join("\r\n ");
+}
+
+/**
+ * Monta um arquivo de calendário (.ics) com os prazos (dia inteiro),
+ * com lembrete 7 dias antes e 1 dia antes.
+ * prazos: [{ data: "AAAA-MM-DD", texto }]; agora: Date (para o carimbo).
+ */
+export function montarAgendaIcs(prazos, { agora = new Date(), titulo = "Reforma Tributária", link = "" } = {}) {
+  const carimbo = agora.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const linhas = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Reforma Contabil//Prazos//PT-BR",
+    "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+  ];
+  for (const p of prazos) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.data)) continue;
+    const [a, m, d] = p.data.split("-").map(Number);
+    const fim = new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10).replace(/-/g, "");
+    const inicio = p.data.replace(/-/g, "");
+    const uid = `${inicio}-${normalizarTexto(p.texto).replace(/[^a-z0-9]+/g, "-").slice(0, 40)}@reforma-contabil`;
+    linhas.push(
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      `DTSTAMP:${carimbo}`,
+      `DTSTART;VALUE=DATE:${inicio}`,
+      `DTEND;VALUE=DATE:${fim}`,
+      `SUMMARY:${textoIcs(`${titulo}: ${p.texto}`)}`,
+      `DESCRIPTION:${textoIcs(p.texto + (link ? `\n${link}` : ""))}`,
+      "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-P7D", `DESCRIPTION:${textoIcs("Em 7 dias: " + p.texto)}`, "END:VALARM",
+      "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-P1D", `DESCRIPTION:${textoIcs("Amanhã: " + p.texto)}`, "END:VALARM",
+      "END:VEVENT",
+    );
+  }
+  linhas.push("END:VCALENDAR");
+  return linhas.map(dobrarLinhaIcs).join("\r\n") + "\r\n";
 }

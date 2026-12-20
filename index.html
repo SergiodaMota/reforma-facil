@@ -52,6 +52,8 @@
       <section class="bloco" id="bloco-prazos" aria-labelledby="titulo-prazos" hidden>
         <h2 id="titulo-prazos">Próximos prazos</h2>
         <ul class="lista-prazos" id="inicio-prazos"></ul>
+        <button type="button" class="botao botao-largo" id="inicio-agenda">Adicionar prazos à agenda do celular</button>
+        <p class="ajuda" id="agenda-msg" role="status" hidden></p>
       </section>
 
       <section class="bloco" id="bloco-novidades" aria-labelledby="titulo-novidades" hidden>
@@ -62,6 +64,11 @@
           <summary>Ver mais notícias</summary>
           <ul class="lista-novidades" id="inicio-novidades-mais"></ul>
         </details>
+      </section>
+
+      <section class="bloco" id="bloco-indicar" aria-labelledby="titulo-indicar">
+        <h2 id="titulo-indicar">Conhece outro contador?</h2>
+        <a class="botao botao-largo" id="inicio-indicar" href="#" target="_blank" rel="noopener">Indicar o app pelo WhatsApp</a>
       </section>
 
       <details class="bloco mais-opcoes" id="bloco-links">
@@ -89,6 +96,17 @@
           <button type="button" data-regime="real" aria-pressed="true">Lucro Real</button>
           <button type="button" data-regime="presumido" aria-pressed="false">Presumido</button>
         </div>
+      </fieldset>
+
+      <fieldset class="campo alternar" data-reducao="preco">
+        <legend>Redução de alíquota</legend>
+        <div class="alternar-botoes alternar-quatro">
+          <button type="button" data-red="0" aria-pressed="true">Nenhuma</button>
+          <button type="button" data-red="30" aria-pressed="false">30%</button>
+          <button type="button" data-red="60" aria-pressed="false">60%</button>
+          <button type="button" data-red="100" aria-pressed="false">Zero</button>
+        </div>
+        <p class="ajuda" data-red-info>Saúde, educação, alimentos e outros itens têm redução. Na dúvida, use <a href="#codigo">Achar o código</a> e toque em “Usar no Preço novo”.</p>
       </fieldset>
 
       <details class="mais-opcoes">
@@ -149,6 +167,17 @@
           <button type="button" data-regime-lista="real" aria-pressed="true">Lucro Real</button>
           <button type="button" data-regime-lista="presumido" aria-pressed="false">Presumido</button>
         </div>
+      </fieldset>
+
+      <fieldset class="campo alternar" data-reducao="lista">
+        <legend>Redução de alíquota</legend>
+        <div class="alternar-botoes alternar-quatro">
+          <button type="button" data-red="0" aria-pressed="true">Nenhuma</button>
+          <button type="button" data-red="30" aria-pressed="false">30%</button>
+          <button type="button" data-red="60" aria-pressed="false">60%</button>
+          <button type="button" data-red="100" aria-pressed="false">Zero</button>
+        </div>
+        <p class="ajuda" data-red-info>Saúde, educação, alimentos e outros itens têm redução. Na dúvida, use <a href="#codigo">Achar o código</a> e toque em “Usar na Lista de preços”.</p>
       </fieldset>
 
       <p class="mensagem" id="lista-mensagem" role="status" hidden></p>

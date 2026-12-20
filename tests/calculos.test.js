@@ -5,7 +5,7 @@ import {
   formatarMoedaComSinal, formatarPercentualComSinal,
   calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
   normalizarTexto, buscarCodigos, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs
 } from "../calculos.js";
 import { CONFIG } from "../config.js";
 
@@ -239,4 +239,51 @@ test("lista de preços: mesmos valores da tela de preço único", () => {
 test("parcelas do crédito do estoque", () => {
   assert.equal(r2(valorParcela(138.75, 12)), 11.56);
   assert.equal(valorParcela(100, 0), 0);
+});
+
+test("preço novo com redução de alíquota do cClassTrib", () => {
+  const r60 = calcularPrecoNovo(100, "real", { reducao: { cbs: 60, ibs: 60 } });
+  assert.equal(arredondar(r60.liquido), 90.75);
+  assert.equal(arredondar(r60.cbs), 3.78);      // 90,75 × 4,16%
+  assert.equal(arredondar(r60.ibs), 0.04);
+  assert.equal(arredondar(r60.precoNovo), 94.56);
+  assert.equal(r60.reducaoCbs, 60);
+
+  const zero = calcularPrecoNovo(100, "real", { reducao: { cbs: 100, ibs: 100 } });
+  assert.equal(arredondar(zero.precoNovo), 90.75);
+  assert.equal(zero.cbs, 0);
+
+  const misto = calcularPrecoNovo(100, "real", { reducao: { cbs: 100, ibs: 60 } });
+  assert.equal(arredondar(misto.precoNovo), 90.79);
+
+  // sem redução continua igual ao cálculo de sempre
+  assert.equal(arredondar(calcularPrecoNovo(100, "real", { reducao: { cbs: 0, ibs: 0 } }).precoNovo), 100.28);
+  // valores fora da faixa são limitados a 0–100
+  assert.equal(calcularPrecoNovo(100, "real", { reducao: { cbs: 150, ibs: -5 } }).reducaoCbs, 100);
+});
+
+test("lista de preços aplica a mesma redução a todos os itens", () => {
+  const { itens } = lerListaPrecos("Consulta\t100,00\nExame\t200,00");
+  const r = calcularListaPrecos(itens, "real", { reducao: { cbs: 60, ibs: 60 } });
+  assert.equal(arredondar(r.itens[0].resultado.precoNovo), 94.56);
+  assert.equal(arredondar(r.itens[1].resultado.precoNovo), 189.12);
+});
+
+test("agenda: prazos viram eventos de dia inteiro com lembretes", () => {
+  const ics = montarAgendaIcs([
+    { data: "2027-01-01", texto: "CBS começa (10,4%); PIS/Cofins acabam." },
+    { data: "2027-06-30", texto: "Último dia para apropriar o crédito do estoque de 31/12/2026, uma descrição longa o bastante para precisar dobrar a linha do arquivo." },
+  ], { agora: new Date("2026-12-20T12:00:00Z"), link: "https://exemplo.com/app/" });
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
+  assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
+  assert.equal(ics.match(/BEGIN:VEVENT/g).length, 2);
+  assert.ok(ics.includes("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102"));
+  assert.ok(ics.includes("DTSTART;VALUE=DATE:20270630\r\nDTEND;VALUE=DATE:20270701"));
+  assert.ok(ics.includes("TRIGGER:-P7D") && ics.includes("TRIGGER:-P1D"));
+  assert.ok(ics.includes("DTSTAMP:20261220T120000Z"));
+  assert.ok(ics.includes("(10\\,4%)\\; PIS/Cofins")); // vírgula e ponto e vírgula escapados
+  // nenhuma linha passa de 75 bytes
+  for (const linha of ics.split("\r\n")) assert.ok(new TextEncoder().encode(linha).length <= 75, linha);
+  // virada de ano no fim de dezembro
+  assert.ok(montarAgendaIcs([{ data: "2027-12-31", texto: "x" }]).includes("DTEND;VALUE=DATE:20280101"));
 });

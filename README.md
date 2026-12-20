@@ -11,6 +11,10 @@ Quatro ferramentas:
 3. **Crédito do estoque** — calcula o crédito presumido de CBS sobre o estoque de abertura (inventário de 31/12/2026), mostra as 12 parcelas e o prazo, e gera a memória de cálculo em PDF e em Excel.
 4. **Achar o código** — busca cClassTrib / CST / redução de alíquota por palavra ou código, na tabela oficial vigente em 01/01/2027.
 
+**Redução de alíquota:** Preço novo e Lista de preços têm os botões Nenhuma / 30% / 60% / Zero. Em "Achar o código", cada código tem "Usar no Preço novo" e "Usar na Lista", que aplicam a redução oficial daquele cClassTrib (inclusive 40%, 50%, 70%, 80% e reduções diferentes para CBS e IBS).
+
+**Agenda:** o botão "Adicionar prazos à agenda do celular" baixa um arquivo de calendário (.ics) com os próximos prazos e lembretes 7 dias e 1 dia antes.
+
 E mais: **Planilha completa da reforma** — um botão na tela inicial busca os dados oficiais mais recentes (coletados de hora em hora pelo robô na Receita, na Fazenda e no Senado) e baixa um Excel (.xlsx) com abas: Resumo, Alíquotas, Prazos, Novidades (com link), Códigos cClassTrib (com filtro) e Links oficiais. Montado no próprio aparelho, sem biblioteca e sem servidor (`planilha.js`).
 
 **Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas e a planilha completa — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.
