@@ -253,6 +253,7 @@ window.addEventListener("hashchange", mostrarTela);
 let reducaoPendente = null;
 // Artigo da lei a abrir quando a tela "Consultar a lei" aparecer (vindo de outra tela).
 let leiPendente = null;
+let leiAbrirMudancas = false;
 
 function controleReducao(raiz, aoMudar) {
   const botoes = $$("[data-red]", raiz);
@@ -1686,8 +1687,54 @@ function controleReducao(raiz, aoMudar) {
     if (b) copiarComFeedback(b, textoArtigo(resultados[Number(b.dataset.leiCopiar)]));
   });
 
+  // ---- O que mudou no texto (data/lei-mudancas.json, gravado pelo robô) ----
+  const nomeTipo = { alterado: "alterado", incluido: "incluído", removido: "revogado ou renumerado", anexos: "listas de NCM/NBS" };
+  // Quando um parágrafo virou outro, marca só as palavras do meio que mudaram.
+  function marcarMeio(a, b) {
+    const pa = a.split(/(\s+)/), pb = b.split(/(\s+)/);
+    let i = 0;
+    while (i < pa.length && i < pb.length && pa[i] === pb[i]) i++;
+    let j = 0;
+    while (j < pa.length - i && j < pb.length - i && pa[pa.length - 1 - j] === pb[pb.length - 1 - j]) j++;
+    const parte = (arr) => esc(arr.slice(0, i).join("")) + (arr.length - j > i ? `<mark>${esc(arr.slice(i, arr.length - j).join(""))}</mark>` : "") + esc(arr.slice(arr.length - j).join(""));
+    return [parte(pa), parte(pb)];
+  }
+  function trechosMudanca(m) {
+    const saiu = (m.saiu || []).slice(0, 6), entrou = (m.entrou || []).slice(0, 6);
+    const s = saiu.map((l) => esc(l)), e = entrou.map((l) => esc(l));
+    for (let k = 0; k < Math.min(saiu.length, entrou.length); k++) [s[k], e[k]] = marcarMeio(saiu[k], entrou[k]);
+    return s.map((h) => `<p class="trecho-saiu">${h}</p>`).join("") + e.map((h) => `<p class="trecho-entrou">${h}</p>`).join("");
+  }
+
+  async function mostrarMudancas() {
+    const d = await buscarJson("data/lei-mudancas.json");
+    const itens = d && Array.isArray(d.itens) ? d.itens : [];
+    $("#lei-mudancas-info").textContent = itens.length
+      ? `O robô confere o texto oficial todo dia${d.vigiadoDesde ? ` desde ${dataBr(d.vigiadoDesde)}` : ""}. Mudanças mais recentes primeiro:`
+      : `Nenhuma mudança no texto oficial desde ${d && d.vigiadoDesde ? dataBr(d.vigiadoDesde) : "o início da vigilância"}. O robô confere todo dia e avisa aqui e na tela inicial.`;
+    const recentes = itens.filter((m) => m.data && diasDesde(m.data) <= 30).length;
+    $("#lei-mudancas-contador").hidden = !recentes;
+    $("#lei-mudancas-contador").textContent = `${recentes} ${recentes === 1 ? "recente" : "recentes"}`;
+    $("#lei-mudancas-lista").innerHTML = itens.slice(0, 40).map((m) => `<article class="mudanca-lei">
+      <p class="cartao-codigo">${m.n === "Anexos" ? "Anexos" : `Art. ${esc(m.n)}`} <small>${esc(nomeTipo[m.tipo] || m.tipo)} · ${esc(dataBr(m.data))}</small></p>
+      ${m.contexto ? `<p class="contexto-lei">${esc(m.contexto)}</p>` : ""}
+      ${trechosMudanca(m)}
+      ${(m.saiu || []).length > 6 || (m.entrou || []).length > 6 ? '<p class="ajuda">Há mais trechos: veja o artigo inteiro.</p>' : ""}
+      ${m.tipo === "alterado" || m.tipo === "incluido" ? `<button type="button" class="botao" data-lei-mud="${esc(m.n)}">Ver o artigo como está hoje</button>` : ""}
+    </article>`).join("");
+  }
+  $("#lei-mudancas-lista").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-lei-mud]");
+    if (!b) return;
+    inBusca.value = b.dataset.leiMud;
+    if (lei) buscar(); else carregar();
+    inBusca.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   telas.lei = {
     aoMostrar() {
+      mostrarMudancas();
+      if (leiAbrirMudancas) { $("#lei-mudancas").open = true; leiAbrirMudancas = false; }
       if (leiPendente) { inBusca.value = leiPendente; leiPendente = null; }
       if (lei) buscar(); else carregar();
     },
@@ -1840,6 +1887,23 @@ function novidadeHtml(n) {
 }
 
 const CHAVE_NOVIDADES = "reformaFacil.novidadesVistas.v1";
+
+function diasDesde(iso) {
+  const [a, m, d] = String(iso).split("-").map(Number);
+  const [ha, hm, hd] = hojeIso().split("-").map(Number);
+  return Math.round((Date.UTC(ha, hm - 1, hd) - Date.UTC(a, m - 1, d)) / 864e5);
+}
+
+async function mostrarMudancaLei() {
+  const d = await buscarJson("data/lei-mudancas.json");
+  const recentes = (d && Array.isArray(d.itens) ? d.itens : []).filter((m) => m.data && diasDesde(m.data) <= 30);
+  const faixa = $("#inicio-lei-mudou");
+  if (!recentes.length) { faixa.hidden = true; return; }
+  const arts = [...new Set(recentes.map((m) => (m.n === "Anexos" ? "anexos" : `art. ${m.n}`)))];
+  faixa.innerHTML = `A LC 214/2025 mudou em ${esc(dataBr(recentes[0].data))}: ${esc(arts.slice(0, 5).join(", "))}${arts.length > 5 ? ` e mais ${arts.length - 5}` : ""}. <a href="#lei" id="inicio-lei-mudou-link">Ver o que mudou →</a>`;
+  faixa.hidden = false;
+  $("#inicio-lei-mudou-link").addEventListener("click", () => { leiAbrirMudancas = true; });
+}
 
 async function mostrarNovidades() {
   try {
@@ -2165,6 +2229,7 @@ avisoInternet();
 mostrarPrazos();
 mostrarLinks();
 mostrarNovidades();
+mostrarMudancaLei();
 
 $$("[data-versao-regras]").forEach((el) => {
   el.textContent = `Regras de ${CONFIG.versaoRegras} — confira antes de usar.`;

@@ -823,3 +823,13 @@ mark { background: #111; color: #fff; padding: 0 2px; border-radius: 2px; }
 .lista-lote li strong { display: inline-block; min-width: 3.2em; }
 .lista-lote small { display: block; color: var(--suave, #555); }
 #lote-texto { width: 100%; font: inherit; }
+
+/* O que mudou na lei */
+.mudanca-lei { border-top: 1px solid var(--borda, #ddd); padding: 10px 0; }
+.mudanca-lei .cartao-codigo { font-size: 1.15rem; }
+.trecho-saiu, .trecho-entrou { margin: 6px 0; padding: 6px 8px; border-left: 4px solid var(--texto); }
+.trecho-saiu { text-decoration: line-through; color: var(--suave, #555); border-left-style: dotted; }
+.trecho-saiu::before { content: "Saiu:"; font-weight: 700; display: inline-block; margin-right: 0.4em; }
+.trecho-entrou::before { content: "Entrou:"; font-weight: 700; margin-right: 0.4em; }
+.trecho-saiu mark, .trecho-entrou mark { background: var(--texto); color: var(--fundo); padding: 0 2px; }
+#inicio-lei-mudou a { color: inherit; font-weight: 700; }

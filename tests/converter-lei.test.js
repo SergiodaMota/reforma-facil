@@ -117,3 +117,27 @@ test("anexos: arquivo real com os anexos de redução", async () => {
   assert.equal(r[0].anexo.reducao, 100);
   assert.equal(buscarNosAnexos(d.anexos, "0306.11.00").length, 0);
 });
+
+test("lei: compara versões e registra o que mudou", async () => {
+  const { compararLeis, registrarMudancas } = await import("../scripts/converter-lei.js");
+  const antes = [
+    { n: "1", contexto: "A", texto: "Art. 1º Texto.\nI - um;\nII - dois." },
+    { n: "2", contexto: "A", texto: "Art. 2º Igual." },
+    { n: "3", contexto: "A", texto: "Art. 3º Vai sair." },
+  ];
+  const depois = [
+    { n: "1", contexto: "A", texto: "Art. 1º Texto.\nI - um;\nII - dois e meio." },
+    { n: "2", contexto: "A", texto: "Art. 2º Igual." },
+    { n: "2-A", contexto: "A", texto: "Art. 2º-A Novo." },
+  ];
+  const anexosA = [{ romano: "I", itens: [{ item: "1", texto: "Arroz" }] }];
+  const anexosD = [{ romano: "I", itens: [{ item: "1", texto: "Arroz" }, { item: "2", texto: "Feijão" }] }];
+  const m = compararLeis(antes, depois, anexosA, anexosD);
+  assert.deepEqual(m.map((x) => `${x.n}:${x.tipo}`), ["1:alterado", "2-A:incluido", "3:removido", "Anexos:anexos"]);
+  assert.deepEqual(m[0].saiu, ["II - dois."]);
+  assert.deepEqual(m[0].entrou, ["II - dois e meio."]);
+  assert.deepEqual(m[3].entrou, ["Anexo I, item 2: Feijão"]);
+  assert.deepEqual(compararLeis(antes, antes), []);
+  const h = registrarMudancas([{ data: "2026-01-01", n: "9" }], m.slice(0, 1), "2026-12-21", 2);
+  assert.deepEqual(h.map((x) => `${x.data} ${x.n}`), ["2026-12-21 1", "2026-01-01 9"]);
+});

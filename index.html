@@ -38,6 +38,7 @@
         <a class="link-sobre" href="#sobre">Como o app ajuda você →</a>
       </header>
       <p class="faixa-alerta" id="inicio-vencimento" role="status" hidden></p>
+      <p class="faixa-alerta" id="inicio-lei-mudou" hidden></p>
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
         <a class="item-menu" href="#diagnostico"><span class="item-titulo">Diagnóstico do cliente</span><span class="item-desc">4 perguntas: o que muda para ele, com o artigo da lei</span></a>
@@ -603,6 +604,11 @@
         <button type="button" class="chip" data-lei-exemplo="profissionais intelectual">Profissionais liberais</button>
         <button type="button" class="chip" data-lei-exemplo="381">Art. 381</button>
       </div>
+      <details class="bloco mais-opcoes" id="lei-mudancas">
+        <summary><h2>O que mudou no texto <span class="contador-novos" id="lei-mudancas-contador" hidden></span></h2></summary>
+        <p class="ajuda" id="lei-mudancas-info">Carregando…</p>
+        <div id="lei-mudancas-lista"></div>
+      </details>
       <p class="mensagem" id="lei-mensagem" role="status" hidden></p>
       <div id="lei-resultados" class="cartoes"></div>
       <div class="acoes" data-acoes="lei" hidden>
@@ -636,6 +642,7 @@
       <dl class="tabela-sobre">
         <dt>“Quanto vai ficar meu preço?”</dt><dd><a href="#preco">Preço novo</a>: converte o preço de hoje para CBS e IBS e compara com e sem redução.</dd>
         <dt>Tabela de preços do cliente</dt><dd><a href="#lista">Lista de preços</a>: a tabela inteira de uma vez.</dd>
+        <dt>“A lei mudou de novo?”</dt><dd>O robô confere o texto oficial todo dia. Se um artigo ou anexo mudar, o app avisa na tela inicial e mostra o que saiu e o que entrou, em <a href="#lei">Consultar a lei</a>.</dd>
         <dt>“Essa nota saiu certa?”</dt><dd><a href="#xml">Conferir nota fiscal</a>: envie o XML e veja item por item o que está errado no IBS/CBS (CST, cClassTrib, alíquota, conta e redução do NCM).</dd>
         <dt>“Qual destes 300 produtos tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a> → Vários produtos de uma vez: envie a planilha do cliente e receba de volta com redução, artigo e cClassTrib.</dd>
         <dt>“O que muda para este cliente?”</dt><dd><a href="#diagnostico">Diagnóstico do cliente</a>: 4 perguntas e um relatório com o artigo da lei de cada ponto, pronto para enviar.</dd>

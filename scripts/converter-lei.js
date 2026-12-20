@@ -198,6 +198,45 @@ export function converterLei(html, agoraIso) {
   };
 }
 
+/** Linhas que saíram e entraram entre dois textos (por parágrafo). */
+function diferencaLinhas(antes, depois) {
+  const a = String(antes || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const d = String(depois || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const setA = new Set(a), setD = new Set(d);
+  return { saiu: a.filter((l) => !setD.has(l)), entrou: d.filter((l) => !setA.has(l)) };
+}
+
+/** Compara duas versões da lei (artigos e anexos) e lista o que mudou. */
+export function compararLeis(antigos, novos, anexosAntes = null, anexosDepois = null) {
+  const mudancas = [];
+  const mapaA = new Map((antigos || []).map((x) => [String(x.n), x]));
+  const mapaN = new Map((novos || []).map((x) => [String(x.n), x]));
+  for (const [n, novo] of mapaN) {
+    const velho = mapaA.get(n);
+    if (!velho) mudancas.push({ n, tipo: "incluido", contexto: novo.contexto || "", saiu: [], entrou: diferencaLinhas("", novo.texto).entrou });
+    else if (velho.texto !== novo.texto) {
+      const d = diferencaLinhas(velho.texto, novo.texto);
+      if (d.saiu.length || d.entrou.length) mudancas.push({ n, tipo: "alterado", contexto: novo.contexto || "", ...d });
+    }
+  }
+  for (const [n, velho] of mapaA) {
+    if (!mapaN.has(n)) mudancas.push({ n, tipo: "removido", contexto: velho.contexto || "", saiu: diferencaLinhas(velho.texto, "").saiu, entrou: [] });
+  }
+  if (Array.isArray(anexosAntes) && Array.isArray(anexosDepois)) {
+    const linhas = (lista) => lista.flatMap((a) => a.itens.map((i) => `Anexo ${a.romano}, item ${i.item}: ${i.texto}`)).join("\n");
+    const d = diferencaLinhas(linhas(anexosAntes), linhas(anexosDepois));
+    if (d.saiu.length || d.entrou.length) mudancas.push({ n: "Anexos", tipo: "anexos", contexto: "Listas de NCM/NBS com redução", ...d });
+  }
+  const ordem = (x) => (x.n === "Anexos" ? 1e9 : parseInt(x.n, 10) || 0);
+  return mudancas.sort((a, b) => ordem(a) - ordem(b) || String(a.n).localeCompare(String(b.n)));
+}
+
+/** Junta as mudanças novas no histórico (mais recentes primeiro, até `maximo`). */
+export function registrarMudancas(historico, mudancas, data, maximo = 100) {
+  const novos = mudancas.map((m) => ({ data, ...m }));
+  return [...novos, ...(historico || [])].slice(0, maximo);
+}
+
 async function principal() {
   const args = process.argv.slice(2);
   let bytes;
@@ -220,11 +259,15 @@ async function principal() {
     throw new Error(`Só ${dados.artigos.length} artigos lidos — formato do site mudou? Arquivo mantido.`);
   }
   const anexos = extrairAnexos(html, dados.artigos);
+  let anexosAntes = null;
+  let anexosMudaram = false;
   if (anexos.length >= 10) {
     const destinoAnexos = new URL("../data/anexos-lc214.json", import.meta.url);
     let antes = null;
     try { antes = JSON.parse(readFileSync(destinoAnexos, "utf8")); } catch { /* primeira vez */ }
+    anexosAntes = antes ? antes.anexos : null;
     if (!antes || JSON.stringify(antes.anexos) !== JSON.stringify(anexos)) {
+      anexosMudaram = Boolean(antes);
       writeFileSync(destinoAnexos, JSON.stringify({ observacao: "Gerado por scripts/converter-lei.js — não edite.", url: URL_LEI, baixadoEm: dados.baixadoEm, anexos }));
       console.log(`Anexos com redução: ${anexos.length} gravados em data/anexos-lc214.json`);
     }
@@ -232,7 +275,21 @@ async function principal() {
   const destino = new URL("../data/lc214.json", import.meta.url);
   let anterior = null;
   try { anterior = JSON.parse(readFileSync(destino, "utf8")); } catch { /* primeira vez */ }
-  if (anterior && JSON.stringify(anterior.artigos) === JSON.stringify(dados.artigos)) {
+  const artigosMudaram = !anterior || JSON.stringify(anterior.artigos) !== JSON.stringify(dados.artigos);
+  // Histórico do que mudou (para a tela "O que mudou na lei")
+  if ((anterior && artigosMudaram) || anexosMudaram) {
+    const mudancas = compararLeis(anterior ? anterior.artigos : dados.artigos, dados.artigos,
+      anexosMudaram ? anexosAntes : null, anexosMudaram ? anexos : null);
+    if (mudancas.length) {
+      const destinoMud = new URL("../data/lei-mudancas.json", import.meta.url);
+      let hist = { itens: [] };
+      try { hist = JSON.parse(readFileSync(destinoMud, "utf8")); } catch { /* primeira vez */ }
+      const itens = registrarMudancas(hist.itens, mudancas, dados.baixadoEm);
+      writeFileSync(destinoMud, JSON.stringify({ observacao: "Gerado por scripts/converter-lei.js — não edite.", vigiadoDesde: hist.vigiadoDesde || dados.baixadoEm, atualizadoEm: dados.baixadoEm, itens }, null, 1) + "\n");
+      console.log(`LC 214/2025: ${mudancas.length} mudança(s) registradas em data/lei-mudancas.json`);
+    }
+  }
+  if (!artigosMudaram) {
     console.log("LC 214/2025: texto oficial sem mudanças.");
     return;
   }
