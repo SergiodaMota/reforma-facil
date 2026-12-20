@@ -350,6 +350,60 @@ function trechosDaPalavra(p) {
   return s ? [p, ...s] : [p];
 }
 
+// Consulta à lei (LC 214/2025): por número de artigo ("381", "art. 323-A") ou por palavras.
+// Palavras: todas precisam aparecer no artigo (sem acento, sem maiúsculas).
+// Ordem: mais ocorrências primeiro; empate, ordem da lei.
+// Palavras da busca na lei, com um "radical" simples para achar plural e variações
+// (intelectual → intelectuais, profissional → profissionais).
+export function termosDaLei(termo) {
+  return normalizarTexto(termo).split(" ")
+    .filter((p) => p.length >= 2)
+    .map((p) => (p.length >= 7 ? p.slice(0, -2) : p));
+}
+
+export function buscarNaLei(artigos, termo, limite = 30) {
+  const lista = Array.isArray(artigos) ? artigos : [];
+  const bruto = String(termo || "").trim();
+  if (!bruto) return [];
+  const num = bruto.match(/^(?:art(?:igo)?\.?\s*)?(\d+)\s*(?:[º°o])?\s*(?:-\s*([a-z]))?\.?$/i);
+  if (num) {
+    const alvo = num[1] + (num[2] ? "-" + num[2].toUpperCase() : "");
+    return lista.filter((a) => a.n === alvo);
+  }
+  const palavras = termosDaLei(bruto);
+  if (!palavras.length) return [];
+  const achados = [];
+  lista.forEach((a, i) => {
+    const alvo = a._busca ?? normalizarTexto(a.texto + " " + (a.contexto || ""));
+    let pontos = 0;
+    for (const p of palavras) {
+      let k = alvo.indexOf(p);
+      if (k < 0) return;
+      while (k >= 0) { pontos++; k = alvo.indexOf(p, k + p.length); }
+    }
+    achados.push({ a, pontos, i });
+  });
+  return achados
+    .sort((x, y) => y.pontos - x.pontos || x.i - y.i)
+    .slice(0, limite)
+    .map((x) => x.a);
+}
+
+// Trecho do artigo em volta da primeira palavra encontrada (para a lista de resultados).
+export function trechoDaLei(texto, termo, tamanho = 220) {
+  const t = String(texto || "");
+  const palavras = termosDaLei(termo);
+  // Sem acento e minúsculo, mas com o mesmo tamanho do original (posições batem).
+  const semAcento = t.normalize("NFC").split("").map((c) => c.normalize("NFD")[0].toLowerCase()).join("");
+  let pos = -1;
+  for (const p of palavras) { pos = semAcento.indexOf(p); if (pos >= 0) break; }
+  if (pos < 0) return t.length > tamanho ? t.slice(0, tamanho).trimEnd() + "…" : t;
+  let ini = Math.max(0, pos - Math.floor(tamanho / 3));
+  if (ini > 0) { const espaco = t.indexOf(" ", ini); if (espaco >= 0 && espaco < pos) ini = espaco + 1; }
+  const fim = Math.min(t.length, ini + tamanho);
+  return (ini > 0 ? "…" : "") + t.slice(ini, fim).trim() + (fim < t.length ? "…" : "");
+}
+
 // Mensagens prontas para clientes. {ola} vira "Olá, Fulano!" e {assinatura}, o nome do escritório.
 export const MENSAGENS_CLIENTES = [
   {

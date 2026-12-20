@@ -8,7 +8,8 @@ import {
   lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs, marcarNovidades,
   avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes,
   SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup,
-  MENSAGENS_CLIENTES, montarMensagem, resumoNovidades
+  MENSAGENS_CLIENTES, montarMensagem, resumoNovidades,
+  buscarNaLei, trechoDaLei, termosDaLei
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx, montarAbaHistorico } from "./planilha.js";
@@ -91,7 +92,7 @@ const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
 const CHAVE_LICENCA = "reformaFacil.licenca.v1";
 const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
 const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
-const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta"]; // só abrem com o plano
+const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei"]; // só abrem com o plano
 
 function hojeIso() {
   const d = new Date();
@@ -1089,6 +1090,7 @@ function controleReducao(raiz, aoMudar) {
   $("#lic-copiar").addEventListener("click", (ev) => copiarComFeedback(ev.currentTarget, $("#lic-codigo").value));
 
   telas.licencas = {};
+  telas.sobre = {};
 })();
 
 /* =================================================================== */
@@ -1233,6 +1235,107 @@ function controleReducao(raiz, aoMudar) {
           ${x.fundamento ? `<p><strong>Fundamento:</strong> ${esc(x.fundamento)}</p>` : ""}
         </div>`).join("") : "<p>Nenhum resultado.</p>"}
         ${rodapeImpressao()}`;
+    }
+  };
+})();
+
+/* =================================================================== */
+/* Consultar a lei (LC 214/2025, texto oficial guardado no aparelho)    */
+/* =================================================================== */
+
+(function telaLei() {
+  const inBusca = $("#lei-busca");
+  const caixa = $("#lei-resultados");
+  const acoes = $('[data-acoes="lei"]');
+  let lei = null;
+  let carregando = null;
+  let resultados = [];
+
+  function mensagem(t) {
+    $("#lei-mensagem").textContent = t;
+    $("#lei-mensagem").hidden = !t;
+  }
+
+  function carregar() {
+    if (lei || carregando) return carregando;
+    carregando = fetch("data/lc214.json")
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+      .then((d) => {
+        lei = d;
+        lei.artigos.forEach((a) => { a._busca = normalizarTexto(a.texto + " " + (a.contexto || "")); });
+        $("#lei-fonte").innerHTML = `Texto oficial do <a href="${esc(d.url)}" target="_blank" rel="noopener">Planalto</a>, versão de ${esc(dataBr(d.baixadoEm))} · ${d.artigos.length} artigos em vigor (texto revogado fica de fora). O robô confere todo dia.`;
+        buscar();
+      })
+      .catch(() => {
+        carregando = null;
+        mensagem("Não foi possível carregar a lei. Abra o app com internet uma vez para guardar o texto no aparelho.");
+      });
+    return carregando;
+  }
+
+  const ACENTOS = { a: "[aáàâã]", e: "[eéê]", i: "[ií]", o: "[oóôõ]", u: "[uúü]", c: "[cç]" };
+  function destacar(textoEsc, termo) {
+    const palavras = termosDaLei(termo).filter((p) => !/^\d+$/.test(p));
+    if (!palavras.length) return textoEsc;
+    const re = new RegExp("[\\p{L}\\p{N}]*(?:" + palavras.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[aeiouc]/g, (l) => ACENTOS[l])).join("|") + ")[\\p{L}\\p{N}]*", "giu");
+    return textoEsc.replace(re, "<mark>$&</mark>");
+  }
+
+  function linkOficial(a) { return `${lei.url}#art${a.n}`; }
+  function textoArtigo(a) { return `LC 214/2025 — ${a.rotulo}\n${a.texto}\nFonte: ${linkOficial(a)}`; }
+
+  function cartao(a, i, termo) {
+    return `<article class="cartao cartao-lei">
+      <p class="cartao-codigo">${esc(a.rotulo)}</p>
+      ${a.contexto ? `<p class="contexto-lei">${esc(a.contexto)}</p>` : ""}
+      <p class="trecho-lei">${destacar(esc(trechoDaLei(a.texto, termo)), termo)}</p>
+      <details class="artigo-inteiro"><summary>Ver artigo inteiro</summary>
+        <div class="texto-lei">${destacar(esc(a.texto), termo).split("\n").map((l) => `<p>${l}</p>`).join("")}</div>
+      </details>
+      <div class="linha-botoes">
+        <button type="button" class="botao" data-lei-copiar="${i}">Copiar artigo</button>
+        <a class="botao" href="${esc(linkOficial(a))}" target="_blank" rel="noopener">Site oficial</a>
+      </div>
+    </article>`;
+  }
+
+  function buscar() {
+    if (!lei) return;
+    const termo = inBusca.value.trim();
+    resultados = termo ? buscarNaLei(lei.artigos, termo, 30) : [];
+    caixa.innerHTML = resultados.map((a, i) => cartao(a, i, termo)).join("");
+    if (resultados.length === 1) $("details.artigo-inteiro", caixa).open = true;
+    acoes.hidden = resultados.length === 0;
+    if (!termo) mensagem("");
+    else if (!resultados.length) mensagem("Nada encontrado. Tente menos palavras ou o número do artigo.");
+    else mensagem(resultados.length === 30 ? "Mostrando os 30 artigos mais relevantes. Acrescente palavras para refinar." : `${resultados.length} ${resultados.length === 1 ? "artigo" : "artigos"}.`);
+  }
+
+  let espera = null;
+  inBusca.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(buscar, 200); });
+  $("#lei-exemplos").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-lei-exemplo]");
+    if (!b) return;
+    inBusca.value = b.dataset.leiExemplo;
+    buscar();
+  });
+  caixa.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-lei-copiar]");
+    if (b) copiarComFeedback(b, textoArtigo(resultados[Number(b.dataset.leiCopiar)]));
+  });
+
+  telas.lei = {
+    aoMostrar() { carregar(); },
+    texto() {
+      if (!resultados.length) return "";
+      return resultados.slice(0, 5).map(textoArtigo).join("\n\n") + (resultados.length > 5 ? `\n\n(+${resultados.length - 5} artigos — veja no app)` : "");
+    },
+    impressao() {
+      const termo = inBusca.value.trim();
+      return `<h1>LC 214/2025 — consulta</h1>
+        <p><strong>Busca:</strong> ${esc(termo) || "—"} · ${resultados.length} ${resultados.length === 1 ? "artigo" : "artigos"}</p>
+        ${resultados.map((a) => `<div class="cartao-impressao"><p><strong>${esc(a.rotulo)}</strong>${a.contexto ? ` — <em>${esc(a.contexto)}</em>` : ""}</p>${esc(a.texto).split("\n").map((l) => `<p>${l}</p>`).join("")}</div>`).join("")}
+        <p class="rodape-impressao">Fonte: ${esc(lei ? lei.url : "")} (texto conferido em ${esc(lei ? dataBr(lei.baixadoEm) : "")}). Gerado em ${esc(dataHoraAgora())}.</p>`;
     }
   };
 })();

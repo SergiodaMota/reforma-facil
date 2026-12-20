@@ -51,6 +51,12 @@ Quatro ferramentas:
 
 **Histórico em Excel:** o histórico do Preço novo pode ser baixado como planilha (.xlsx) com valores em R$ e diferença em %.
 
+**Consultar a lei:** a LC 214/2025 inteira no app (#lei), por palavra ou número de artigo, funcionando sem internet. O texto vem do site do Planalto (`scripts/converter-lei.js`), sem o texto revogado; o robô diário confere e só regrava `data/lc214.json` se a lei mudar. Os Anexos (listas de NCM) abrem no site oficial.
+
+**Como o app ajuda:** página #sobre com para que serve, o que resolve, diferença das ferramentas do governo e tempo poupado.
+
+**Visual:** barra superior preta com o nome e o subtítulo em branco.
+
 E mais: **Planilha completa da reforma** — um botão na tela inicial busca os dados oficiais mais recentes (coletados de hora em hora pelo robô na Receita, na Fazenda e no Senado) e baixa um Excel (.xlsx) com abas: Resumo, Alíquotas, Prazos, Novidades (com link), Códigos cClassTrib (com filtro) e Links oficiais. Montado no próprio aparelho, sem biblioteca e sem servidor (`planilha.js`).
 
 **Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas e a planilha completa — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.
@@ -232,3 +238,11 @@ Os valores são calculados com precisão total e arredondados (2 casas, meio par
 | `manifest.json`, `service-worker.js`, `icon-*.png` | Instalar no celular e funcionar offline |
 
 Ao publicar uma mudança grande no app, aumente `VERSAO` no início do `service-worker.js` (ex.: `reforma-facil-v2`) para os celulares descartarem a cópia antiga.
+
+## Ideias em aberto (implementar quando o dono decidir)
+
+**Assessor Contábil inteligente (IA).** Um assistente que responde dúvidas da reforma citando a lei e as notícias oficiais que o app já guarda. Ficou em espera por ter custo mensal de uso de IA. Caminho previsto, quando for a hora:
+- um servidor pequeno (ex.: Cloudflare Worker) guarda a chave da IA — a chave nunca vai para o app;
+- só quem tem código de acesso válido pode perguntar (o servidor confere a assinatura do código RF1);
+- limite de perguntas por dia por código, para o custo ficar previsível;
+- respostas sempre com a fonte (artigo da LC 214/2025 ou link oficial) e o aviso "confira antes de usar".

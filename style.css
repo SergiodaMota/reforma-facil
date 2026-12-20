@@ -746,3 +746,51 @@ details.bloco summary h2 .contador-novos:empty { display: none; }
 .previa-mensagem { margin: 0 0 10px; white-space: pre-wrap; color: var(--texto-suave); line-height: 1.45; }
 #resumo-semana { margin-top: 12px; }
 #preco-historico-excel { margin-bottom: 8px; }
+
+/* Como o app ajuda */
+.link-sobre { display: inline-block; margin-top: 8px; color: var(--texto); font-weight: 600; font-size: 0.95rem; }
+.destaque-sobre { font-size: 1.1rem; line-height: 1.45; padding: 14px 16px; border-left: 4px solid var(--texto); background: #f5f5f5; border-radius: 4px; }
+.titulo-sobre { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); margin: 28px 0 8px; }
+.lista-sobre { margin: 0; padding-left: 20px; line-height: 1.5; }
+.lista-sobre li { margin: 6px 0; }
+.tabela-sobre { margin: 0; }
+.tabela-sobre dt { font-weight: 700; margin-top: 12px; }
+.tabela-sobre dd { margin: 2px 0 0; color: var(--texto-suave); }
+.tabela-sobre a { color: var(--texto); font-weight: 600; }
+.tabela-tempo { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.tabela-tempo th { text-align: left; font-size: 0.8rem; color: var(--texto-suave); padding: 6px 4px; border-bottom: 1px solid var(--borda); }
+.tabela-tempo td { padding: 10px 4px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+.tabela-tempo td:last-child { font-weight: 700; }
+
+/* Consultar a lei */
+#lei-exemplos { margin: -8px 0 16px; }
+.cartao-lei .cartao-codigo { font-size: 1.3rem; }
+.contexto-lei { margin: 2px 0 8px; font-size: 0.8rem; color: var(--texto-suave); line-height: 1.35; }
+.trecho-lei { margin: 0 0 8px; line-height: 1.5; }
+.texto-lei p { margin: 0 0 8px; line-height: 1.5; }
+.artigo-inteiro { margin: 0 0 12px; }
+.artigo-inteiro summary { cursor: pointer; font-weight: 600; text-decoration: underline; padding: 6px 0; }
+mark { background: #111; color: #fff; padding: 0 2px; border-radius: 2px; }
+
+/* Barra superior preta: nome e subtítulo do app em branco */
+.cabecalho {
+  background: #111;
+  color: #fff;
+  margin: 0 -16px 20px;
+  padding: 22px 16px 20px;
+  border-bottom: 0;
+  border-radius: 0 0 16px 16px;
+}
+#aviso-offline[hidden] + #tela-inicio .cabecalho {
+  margin-top: -16px;
+  padding-top: calc(22px + env(safe-area-inset-top));
+}
+@media (min-width: 592px) {
+  .cabecalho, #aviso-offline[hidden] + #tela-inicio .cabecalho { margin: 0 0 20px; border-radius: 16px; padding-top: 22px; }
+}
+.cabecalho .titulo-app { color: #fff; }
+.cabecalho .subtitulo { color: #d4d4d4; }
+.cabecalho .link-sobre { color: #fff; }
+.cabecalho .botao-letra { border-color: #fff; background: transparent; color: #fff; }
+.cabecalho .botao-letra[aria-pressed="true"] { background: #fff; color: #111; }
+.cabecalho :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
