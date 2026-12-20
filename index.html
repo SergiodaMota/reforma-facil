@@ -46,7 +46,7 @@
         <a class="item-menu" href="#lista"><span class="item-titulo">Lista de preços</span><span class="item-desc">A tabela inteira do cliente de uma vez</span></a>
         <a class="item-menu" href="#estoque"><span class="item-titulo">Crédito do estoque</span><span class="item-desc">Crédito presumido com memória em PDF</span></a>
         <a class="item-menu" href="#codigo"><span class="item-titulo">Achar o código</span><span class="item-desc">cClassTrib, CST e redução oficiais</span></a>
-        <a class="item-menu" href="#ncm"><span class="item-titulo">NCM com redução?</span><span class="item-desc">Veja se o produto está nos anexos da lei</span></a>
+        <a class="item-menu" href="#ncm"><span class="item-titulo">NCM com redução?</span><span class="item-desc">Um produto ou a planilha inteira do cliente</span></a>
         <a class="item-menu" href="#lei"><span class="item-titulo">Consultar a lei</span><span class="item-desc">LC 214/2025 por palavra ou artigo, sem internet</span></a>
         <a class="item-menu" href="#proposta"><span class="item-titulo">Proposta de honorários</span><span class="item-desc">Cobre a consultoria da reforma dos clientes</span></a>
       </nav>
@@ -567,6 +567,20 @@
         <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
         <button type="button" class="botao" data-acao="pdf">PDF</button>
       </div>
+      <details class="bloco mais-opcoes" id="ncm-lote">
+        <summary><h2>Vários produtos de uma vez</h2></summary>
+        <p class="ajuda">Envie a planilha de produtos do cliente (Excel ou CSV) ou cole as colunas copiadas do Excel. O app acha o NCM em cada linha e devolve a planilha com a redução, o anexo, o artigo e o cClassTrib.</p>
+        <label class="botao botao-largo botao-arquivo" for="lote-arquivo">Enviar planilha (Excel ou CSV)</label>
+        <input id="lote-arquivo" class="sr-only" type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+        <div class="campo">
+          <label for="lote-texto">Ou cole aqui (uma linha por produto)</label>
+          <textarea id="lote-texto" rows="4" spellcheck="false" placeholder="Arroz tipo 1	1006.30.21&#10;Sabonete	3401.11.90"></textarea>
+        </div>
+        <button type="button" class="botao botao-primario botao-largo" id="lote-classificar">Classificar</button>
+        <p class="mensagem" id="lote-mensagem" role="status" hidden></p>
+        <div id="lote-resultado"></div>
+        <button type="button" class="botao botao-largo" id="lote-excel" hidden>Baixar planilha (Excel)</button>
+      </details>
       <footer class="rodape">
         <span id="ncm-fonte">Anexos I a XV da LC 214/2025: carregando…</span><br>
         Confira sempre as condições do item (ex.: “exceto”, “em conformidade com…”).
@@ -623,6 +637,7 @@
         <dt>“Quanto vai ficar meu preço?”</dt><dd><a href="#preco">Preço novo</a>: converte o preço de hoje para CBS e IBS e compara com e sem redução.</dd>
         <dt>Tabela de preços do cliente</dt><dd><a href="#lista">Lista de preços</a>: a tabela inteira de uma vez.</dd>
         <dt>“Essa nota saiu certa?”</dt><dd><a href="#xml">Conferir nota fiscal</a>: envie o XML e veja item por item o que está errado no IBS/CBS (CST, cClassTrib, alíquota, conta e redução do NCM).</dd>
+        <dt>“Qual destes 300 produtos tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a> → Vários produtos de uma vez: envie a planilha do cliente e receba de volta com redução, artigo e cClassTrib.</dd>
         <dt>“O que muda para este cliente?”</dt><dd><a href="#diagnostico">Diagnóstico do cliente</a>: 4 perguntas e um relatório com o artigo da lei de cada ponto, pronto para enviar.</dd>
         <dt>“Esse NCM tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a>: anexos da lei com artigo, redução e cClassTrib.</dd>
         <dt>Achar o cClassTrib</dt><dd><a href="#codigo">Achar o código</a>: busca por “remédio”, “escola”, “aluguel”…</dd>

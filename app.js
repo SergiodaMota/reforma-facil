@@ -10,11 +10,11 @@ import {
   SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup,
   MENSAGENS_CLIENTES, montarMensagem, resumoNovidades,
   buscarNaLei, trechoDaLei, termosDaLei, buscarNosAnexos, cclasstribDoAnexo,
-  OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico
+  OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico, classificarLote
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { lerNfe, conferirNfe, abaConferencia } from "./nfe.js";
-import { montarAbasReforma, montarXlsx, montarAbaHistorico } from "./planilha.js";
+import { montarAbasReforma, montarXlsx, montarAbaHistorico, lerXlsx, lerTextoTabela, abaLoteNcm } from "./planilha.js";
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
@@ -1370,6 +1370,46 @@ function controleReducao(raiz, aoMudar) {
     }
     const cop = ev.target.closest("[data-ncm-copiar]");
     if (cop) copiarComFeedback(cop, textoResultado(resultados[Number(cop.dataset.ncmCopiar)]) + "\n" + AVISO_TEXTO);
+  });
+
+  // ---- Vários produtos de uma vez ----
+  let lote = null;
+  function msgLote(t, erro = false) { const m = $("#lote-mensagem"); m.textContent = t; m.hidden = !t; m.classList.toggle("erro", erro); }
+  const ncmBr = (c) => (c.length === 8 ? `${c.slice(0, 4)}.${c.slice(4, 6)}.${c.slice(6)}` : c);
+  async function classificar(linhas) {
+    await carregar();
+    if (!dados) return;
+    lote = classificarLote(linhas, dados.anexos, tabela);
+    const r = lote.resumo;
+    $("#lote-excel").hidden = !r.total;
+    if (!r.total) { $("#lote-resultado").innerHTML = ""; msgLote("Não achei nenhum NCM. Confira se a planilha tem uma coluna com o NCM (ex.: 1006.30.21).", true); return; }
+    msgLote(`${r.total} ${r.total === 1 ? "produto" : "produtos"}: ${r.zero} com alíquota zero, ${r.sessenta} com redução de 60%, ${r.trinta} com 30% e ${r.cheia} com alíquota cheia.${r.semNcm ? ` ${r.semNcm} ${r.semNcm === 1 ? "linha sem NCM ficou" : "linhas sem NCM ficaram"} de fora.` : ""}`);
+    const mostrar = lote.itens.filter((x) => x.reducao).slice(0, 50);
+    $("#lote-resultado").innerHTML = mostrar.length ? `<ul class="lista-lote">${mostrar.map((x) =>
+      `<li><strong>${esc(x.reducao === 100 ? "Zero" : x.reducao + "%")}</strong> ${esc(ncmBr(x.ncm))} ${esc(x.descricao)} <small>Anexo ${esc(x.anexo)}, item ${esc(x.item)}${x.cclasstrib.length ? ` · ${esc(x.cclasstrib[0])}` : ""}${x.ressalva ? " · conferir condições" : ""}</small></li>`).join("")}</ul>
+      ${lote.itens.filter((x) => x.reducao).length > 50 ? '<p class="ajuda">A lista completa está na planilha.</p>' : ""}` : "";
+  }
+  $("#lote-arquivo").addEventListener("change", async (ev) => {
+    const arq = ev.target.files && ev.target.files[0];
+    if (!arq) return;
+    msgLote("Lendo a planilha…");
+    try {
+      const linhas = /\.xlsx$/i.test(arq.name) ? await lerXlsx(new Uint8Array(await arq.arrayBuffer())) : lerTextoTabela(await arq.text());
+      await classificar(linhas);
+    } catch {
+      msgLote("Não consegui ler este arquivo. Salve como Excel (.xlsx) ou CSV e tente de novo.", true);
+    }
+    ev.target.value = "";
+  });
+  $("#lote-classificar").addEventListener("click", () => {
+    const t = $("#lote-texto").value;
+    if (!t.trim()) { msgLote("Cole as linhas da planilha ou envie o arquivo.", true); return; }
+    classificar(lerTextoTabela(t));
+  });
+  $("#lote-excel").addEventListener("click", () => {
+    if (!lote || !lote.itens.length) return;
+    baixarArquivo(montarXlsx([abaLoteNcm(lote.itens)]), `ncm-reducao-${hojeIso()}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   });
 
   telas.ncm = {

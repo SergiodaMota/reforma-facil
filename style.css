@@ -816,3 +816,10 @@ mark { background: #111; color: #fff; padding: 0 2px; border-radius: 2px; }
 .item-xml li { margin: 4px 0; padding-left: 1.4em; text-indent: -1.4em; }
 .alerta-erro { font-weight: 600; }
 .cartao-xml .cartao-codigo { font-size: 1.35rem; }
+
+/* NCM em lote */
+.lista-lote { list-style: none; padding: 0; margin: 8px 0; }
+.lista-lote li { padding: 6px 0; border-top: 1px solid var(--borda, #ddd); }
+.lista-lote li strong { display: inline-block; min-width: 3.2em; }
+.lista-lote small { display: block; color: var(--suave, #555); }
+#lote-texto { width: 100%; font: inherit; }

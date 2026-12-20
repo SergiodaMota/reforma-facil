@@ -326,3 +326,125 @@ export function montarAbaHistorico(historico, nomesRegime = { real: "Lucro Real"
   }
   return { nome: "Histórico de preços", linhas, larguras: [12, 36, 14, 34, 14, 14, 12], linhaCabecalho: 0 };
 }
+
+// ---------- Leitura de planilha do cliente (XLSX ou CSV), sem bibliotecas ----------
+async function descompactar(bytes, metodo) {
+  if (metodo === 0) return bytes;
+  if (metodo !== 8) throw new Error("Compactação não suportada.");
+  const fluxo = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(fluxo).arrayBuffer());
+}
+
+/** Lê os arquivos de um ZIP: { nome → Uint8Array }. Só os nomes pedidos em `quais` (função). */
+export async function lerZip(bytes, quais = () => true) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let fim = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+  if (fim < 0) throw new Error("Arquivo não é um ZIP/XLSX.");
+  const total = dv.getUint16(fim + 10, true);
+  let p = dv.getUint32(fim + 16, true);
+  const saida = {};
+  const dec = new TextDecoder();
+  for (let k = 0; k < total; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const metodo = dv.getUint16(p + 10, true);
+    const tam = dv.getUint32(p + 20, true);
+    const nLen = dv.getUint16(p + 28, true), eLen = dv.getUint16(p + 30, true), cLen = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const nome = dec.decode(b.subarray(p + 46, p + 46 + nLen));
+    if (quais(nome)) {
+      const ini = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      saida[nome] = await descompactar(b.subarray(ini, ini + tam), metodo);
+    }
+    p += 46 + nLen + eLen + cLen;
+  }
+  return saida;
+}
+
+const desescapar = (s) => String(s).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e) => {
+  if (e[0] === "#") return String.fromCodePoint(e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1)));
+  return { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[e.toLowerCase()];
+});
+const textoDe = (xmlTrecho) => desescapar((xmlTrecho.match(/<(?:\w+:)?t(?:\s[^>]*)?>[\s\S]*?<\/(?:\w+:)?t>/g) || [])
+  .map((t) => t.replace(/<[^>]+>/g, "")).join(""));
+
+function colunaDe(ref) {
+  const letras = String(ref).match(/^[A-Z]+/);
+  if (!letras) return null;
+  return [...letras[0]].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+}
+
+/** Primeira aba de um XLSX → linhas (arrays de texto). */
+export async function lerXlsx(bytes) {
+  const arq = await lerZip(bytes, (n) => /^xl\/(sharedStrings\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(n));
+  const dec = new TextDecoder();
+  const txt = (n) => (arq[n] ? dec.decode(arq[n]) : "");
+  const compartilhados = (txt("xl/sharedStrings.xml").match(/<(?:\w+:)?si>[\s\S]*?<\/(?:\w+:)?si>/g) || []).map(textoDe);
+  // Primeira aba pela ordem do workbook
+  let alvo = Object.keys(arq).filter((n) => n.startsWith("xl/worksheets/")).sort()[0];
+  const primeira = (txt("xl/workbook.xml").match(/<(?:\w+:)?sheet\s[^>]*r:id="([^"]+)"/) || [])[1];
+  if (primeira) {
+    const rel = txt("xl/_rels/workbook.xml.rels").match(new RegExp(`<Relationship[^>]*Id="${primeira}"[^>]*Target="([^"]+)"`))
+      || txt("xl/_rels/workbook.xml.rels").match(new RegExp(`<Relationship[^>]*Target="([^"]+)"[^>]*Id="${primeira}"`));
+    if (rel) { const n = "xl/" + rel[1].replace(/^\/?xl\//, "").replace(/^\//, ""); if (arq[n]) alvo = n; }
+  }
+  if (!alvo) throw new Error("Planilha sem abas.");
+  const linhas = [];
+  for (const row of txt(alvo).match(/<(?:\w+:)?row[\s>][\s\S]*?<\/(?:\w+:)?row>/g) || []) {
+    const linha = [];
+    let proxima = 0;
+    for (const c of row.match(/<(?:\w+:)?c(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/(?:\w+:)?c>)/g) || []) {
+      const attrs = c.match(/^<[^>]*>/)[0];
+      const col = colunaDe((attrs.match(/\sr="([A-Z]+)\d*"/) || [])[1]) ?? proxima;
+      const tipo = (attrs.match(/\st="([^"]+)"/) || [])[1];
+      const v = (c.match(/<(?:\w+:)?v>([\s\S]*?)<\/(?:\w+:)?v>/) || [])[1];
+      let valor = "";
+      if (tipo === "s") valor = compartilhados[Number(v)] ?? "";
+      else if (tipo === "inlineStr") valor = textoDe(c);
+      else if (v !== undefined) valor = desescapar(v);
+      linha[col] = valor;
+      proxima = col + 1;
+    }
+    linhas.push(Array.from(linha, (x) => x ?? ""));
+  }
+  return linhas;
+}
+
+/** Texto colado do Excel (tabulação) ou CSV (; ou ,) → linhas. */
+export function lerTextoTabela(texto) {
+  const t = String(texto || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const amostra = t.split("\n").slice(0, 20).join("\n");
+  const sep = amostra.includes("\t") ? "\t" : (amostra.split(";").length >= amostra.split(",").length ? ";" : ",");
+  const linhas = [];
+  let linha = [], campo = "", aspas = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (aspas) {
+      if (ch === '"' && t[i + 1] === '"') { campo += '"'; i++; }
+      else if (ch === '"') aspas = false;
+      else campo += ch;
+    } else if (ch === '"' && campo === "") aspas = true;
+    else if (ch === sep) { linha.push(campo); campo = ""; }
+    else if (ch === "\n") { linha.push(campo); linhas.push(linha); linha = []; campo = ""; }
+    else campo += ch;
+  }
+  if (campo !== "" || linha.length) { linha.push(campo); linhas.push(linha); }
+  return linhas.filter((l) => l.some((c) => String(c).trim()));
+}
+
+/** Aba com a classificação do NCM em lote (saída de classificarLote). */
+export function abaLoteNcm(itens) {
+  const linhas = [["Linha", "NCM", "Produto", "Situação", "Anexo", "Item", "Artigo", "cClassTrib", "Observação"]];
+  for (const x of itens) {
+    const ncm = x.ncm.length === 8 ? `${x.ncm.slice(0, 4)}.${x.ncm.slice(4, 6)}.${x.ncm.slice(6)}` : x.ncm;
+    const obs = [x.ressalva ? "Confira as condições do item no anexo" : "", x.outros.length ? `Também aparece no Anexo ${x.outros.join(", ")}` : ""].filter(Boolean).join(". ");
+    linhas.push([
+      x.linha, ncm, x.descricao,
+      x.reducao === 100 ? "Alíquota zero" : x.reducao ? `Redução de ${x.reducao}%` : "Alíquota cheia (não está nos anexos)",
+      x.anexo, x.item, x.artigo ? `Art. ${x.artigo}` : "", x.cclasstrib.join(", ") || (x.reducao ? "" : "000001"),
+      { v: obs, estilo: "quebra" },
+    ]);
+  }
+  return { nome: "NCM em lote", linhas, larguras: [7, 12, 40, 30, 8, 6, 9, 16, 50], linhaCabecalho: 0 };
+}

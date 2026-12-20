@@ -57,7 +57,7 @@ Quatro ferramentas:
 
 **Diagnóstico do cliente** (#diagnostico, grátis): 4 perguntas (regime, atividade, para quem vende, estoque) e um relatório do que muda para o cliente, cada ponto com o artigo da LC 214/2025 (regras fixas em `diagnosticarCliente`, sem IA; os testes conferem que todo artigo citado existe na lei). Copiar, WhatsApp e PDF.
 
-**NCM com redução?** (#ncm): digite o NCM, o NBS ou o nome do produto e veja se ele está nos Anexos I a XV da LC 214/2025 (redução de 30%, 60% ou alíquota zero), com o artigo, o cClassTrib e botões para levar a redução ao Preço novo ou abrir o artigo. Os anexos saem do mesmo texto do Planalto (`data/anexos-lc214.json`), respeitando os “exceto”.
+**NCM com redução?** (#ncm): digite o NCM, o NBS ou o nome do produto e veja se ele está nos Anexos I a XV da LC 214/2025 (redução de 30%, 60% ou alíquota zero), com o artigo, o cClassTrib e botões para levar a redução ao Preço novo ou abrir o artigo. Em **Vários produtos de uma vez**, o contador envia a planilha do cliente (XLSX ou CSV, lidos sem bibliotecas em `planilha.js`) ou cola as colunas do Excel, e baixa a planilha classificada. Os anexos saem do mesmo texto do Planalto (`data/anexos-lc214.json`), respeitando os “exceto”.
 
 **Como o app ajuda:** página #sobre com para que serve, o que resolve, diferença das ferramentas do governo e tempo poupado.
 

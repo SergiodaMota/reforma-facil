@@ -937,3 +937,49 @@ export function textoDiagnostico(nome, pontos) {
   });
   return linhas.join("\n").trim();
 }
+
+// ===================================================================
+// NCM em lote: lista de produtos do cliente → redução nos anexos
+// ===================================================================
+export function ncmDaCelula(celula) {
+  const s = String(celula ?? "").trim();
+  if (/^\d{4}[.\s]?\d{2}[.\s]?\d{2}$/.test(s)) return s.replace(/\D/g, "");
+  if (/^\d{7}$/.test(s)) return "0" + s; // Excel guardou como número e perdeu o zero (capítulos 01 a 09)
+  return null;
+}
+
+export function classificarLote(linhas, anexos, tabela = [], limite = 5000) {
+  const itens = [];
+  let semNcm = 0;
+  for (let i = 0; i < (linhas || []).length && itens.length < limite; i++) {
+    const cel = linhas[i] || [];
+    let ncm = null, col = -1;
+    for (let k = 0; k < cel.length; k++) { const n = ncmDaCelula(cel[k]); if (n) { ncm = n; col = k; break; } }
+    if (!ncm) { semNcm++; continue; }
+    const descricao = String(cel.find((c, k) => k !== col && /[A-Za-zÀ-ú]/.test(String(c))) || "").trim();
+    const achados = buscarNosAnexos(anexos, ncm, 50).filter(({ item }) =>
+      item.codigos.some((c) => c.tipo === "ncm" && !c.excluir && ncm.startsWith(c.c)));
+    const melhor = achados.reduce((a, r) => (!a || r.anexo.reducao > a.anexo.reducao ? r : a), null);
+    itens.push({
+      linha: i + 1,
+      ncm,
+      descricao,
+      reducao: melhor ? melhor.anexo.reducao : 0,
+      anexo: melhor ? melhor.anexo.romano : "",
+      item: melhor ? melhor.item.item : "",
+      artigo: melhor ? melhor.anexo.artigo : null,
+      cclasstrib: melhor ? cclasstribDoAnexo(tabela, melhor.anexo.romano).map((c) => c.cclasstrib) : [],
+      ressalva: Boolean(melhor && melhor.item.ressalva),
+      outros: [...new Set(achados.filter((r) => r !== melhor).map((r) => r.anexo.romano))],
+      textoItem: melhor ? melhor.item.texto : "",
+    });
+  }
+  const resumo = { total: itens.length, semNcm, zero: 0, sessenta: 0, trinta: 0, cheia: 0 };
+  for (const x of itens) {
+    if (x.reducao === 100) resumo.zero++;
+    else if (x.reducao === 60) resumo.sessenta++;
+    else if (x.reducao === 30) resumo.trinta++;
+    else resumo.cheia++;
+  }
+  return { itens, resumo };
+}
