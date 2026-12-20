@@ -66,14 +66,7 @@ jobs:
 
       - name: Notas técnicas da NF-e (Portal da NF-e)
         if: steps.rodada.outputs.diaria == 'sim'
-        run: |
-          # O portal usa certificado novo (Let's Encrypt Root YR): baixa com o curl do sistema; se não der, tenta o Node com os certificados do sistema.
-          URL="https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY="
-          if curl -fsSL --max-time 60 -A "Mozilla/5.0 (compatible; ReformaContabil/1.0)" "$URL" -o "$RUNNER_TEMP/notas.html"; then
-            node scripts/vigiar-notas-tecnicas.js --arquivo "$RUNNER_TEMP/notas.html" || echo "Página das notas técnicas com formato inesperado; arquivo mantido."
-          else
-            node --use-system-ca scripts/vigiar-notas-tecnicas.js || echo "Portal da NF-e fora do ar agora; tenta de novo amanhã."
-          fi
+        run: bash scripts/baixar-notas-tecnicas.sh
 
       - name: Vigiar alíquotas da Receita
         if: steps.rodada.outputs.diaria == 'sim'
