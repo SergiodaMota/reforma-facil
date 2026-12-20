@@ -24,7 +24,7 @@ function limpar(html) {
     .trim();
 }
 
-const RE_NT = /\b(?:Nota\s+T[ée]cnica|NT)\s*(?:n[º°.]?\s*)?(\d{4})[.\s/]?(\d{3})(?:\s*[-–]?\s*v(?:ers[ãa]o)?\s*\.?\s*(\d+(?:[.,]\d+)*))?/i;
+const RE_NT = /\b(?:Nota\s+T\S{1,2}cnica|NT)\s*(?:n[º°.]?\s*)?(\d{4})[.\s/]?(\d{3})(?:\s*[-–]?\s*v(?:ers[ãa]o)?\s*\.?\s*(\d+(?:[.,]\d+)*))?/i;
 
 /** Lê a página do portal e devolve as notas técnicas { titulo, link, codigo, data }. */
 export function lerNotasTecnicas(html, base = URL_NOTAS) {
@@ -82,7 +82,11 @@ export function juntarNotas(anteriores, lidas, hojeIso, maximo = 60) {
 async function principal() {
   const args = process.argv.slice(2);
   let html;
-  if (args[0] === "--arquivo") html = readFileSync(args[1], "utf8");
+  if (args[0] === "--arquivo") {
+    const bytes = readFileSync(args[1]);
+    const charset = (bytes.subarray(0, 4000).toString("latin1").match(/charset\s*=\s*["']?([\w-]+)/i) || [])[1] || "utf-8";
+    try { html = new TextDecoder(charset).decode(bytes); } catch { html = new TextDecoder("utf-8").decode(bytes); }
+  }
   else {
     const r = await fetch(URL_NOTAS, { headers: { "User-Agent": "Mozilla/5.0 (compatible; ReformaContabil/1.0)", Accept: "text/html" } });
     if (!r.ok) throw new Error(`Portal da NF-e respondeu ${r.status}`);
