@@ -18,7 +18,7 @@ Duas rendas, ambas **sem custo fixo**:
 
 ### O que você faz (10 segundos por cliente)
 1. Viu o Pix cair na sua conta e o comprovante no seu e-mail (ou WhatsApp).
-2. Abra **https://sergiodamota.github.io/reforma-facil/#licencas** (página escondida, só sua).
+2. Abra **https://reformacontabil.com.br/#licencas** (página escondida, só sua).
 3. Na primeira vez, cole a **chave privada** e marque "Lembrar neste aparelho".
 4. Digite o nome do cliente, escolha **1 mês** ou **1 ano** e toque em **Gerar código**.
 5. Abra o e-mail do cliente e toque em **Responder**; cole o código (botão **Copiar**). Ou toque em **E-mail** / **WhatsApp** → a mensagem com o código e as instruções vai pronta.
@@ -86,7 +86,7 @@ No `config.js`, preencha `escritorio` (nome, WhatsApp, site). O nome aparece na 
 ## 4. Mensagens prontas
 
 **Para vender a assinatura (grupos de contadores, status, Instagram)**
-> Reforma Tributária sem dor de cabeça: o Reforma Contábil calcula o preço novo com CBS/IBS, converte a tabela de preços inteira, apura o crédito do estoque com memória em PDF, acha o cClassTrib oficial e baixa uma planilha completa da reforma com um toque. Prazos e notícias oficiais atualizados sozinhos. R$ 19,90/mês, no celular: https://sergiodamota.github.io/reforma-facil/
+> Reforma Tributária sem dor de cabeça: o Reforma Contábil calcula o preço novo com CBS/IBS, converte a tabela de preços inteira, apura o crédito do estoque com memória em PDF, acha o cClassTrib oficial e baixa uma planilha completa da reforma com um toque. Prazos e notícias oficiais atualizados sozinhos. R$ 19,90/mês, no celular: https://reformacontabil.com.br/
 
 **Para o contador oferecer o crédito do estoque ao cliente**
 > Olá, [nome]! A partir de 2027 entra a CBS, e as empresas podem ter crédito sobre o estoque de 31/12/2026 — pode ser um valor alto, abatido em 12 meses. O prazo é 30/06/2027. Posso fazer o levantamento? Preciso da planilha do inventário (descrição, NCM e valor).
