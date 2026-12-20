@@ -175,7 +175,8 @@ Os valores são calculados com precisão total e arredondados (2 casas, meio par
 | Arquivo | Para que serve |
 |---|---|
 | `index.html` | As telas (início, `#preco`, `#lista`, `#estoque`, `#codigo`) |
-| `style.css` | Visual (inclui modo escuro e impressão/PDF) |
+| `style.css` | Visual preto e branco (inclui impressão/PDF) |
+| `fonts/inter.woff2` | Fonte Inter embutida (licença OFL em `fonts/OFL.txt`) |
 | `app.js` | Navegação, telas, Copiar/WhatsApp/PDF |
 | `calculos.js` | Só as contas (testadas) |
 | `config.js` | **Todas as alíquotas**, prazos, links, Pix/preços e a marca do escritório |

@@ -1,5 +1,15 @@
 /* Reforma Contábil — mobile-first, uma coluna, sem animações. */
 
+/* Fonte Inter embutida no site (licença livre OFL, veja fonts/OFL.txt):
+   fica igual em todo celular, mesmo com fonte própria do aparelho, e funciona offline. */
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --fundo: #ffffff;
   --superficie: #ffffff;
@@ -27,7 +37,7 @@ body {
   margin: 0;
   background: var(--fundo);
   color: var(--texto);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 17px;
   -webkit-font-smoothing: antialiased;
   line-height: 1.45;
