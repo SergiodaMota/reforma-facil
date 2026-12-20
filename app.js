@@ -6,7 +6,8 @@ import {
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
   lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs, marcarNovidades,
-  avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes
+  avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes,
+  SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx } from "./planilha.js";
@@ -89,7 +90,7 @@ const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
 const CHAVE_LICENCA = "reformaFacil.licenca.v1";
 const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
 const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
-const FERRAMENTAS = ["preco", "lista", "estoque", "codigo"]; // só abrem com o plano
+const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta"]; // só abrem com o plano
 
 function hojeIso() {
   const d = new Date();
@@ -382,6 +383,7 @@ function controleReducao(raiz, aoMudar) {
 
     if (txt === "" || !Number.isFinite(preco) || preco < 0 || Number.isNaN(pers)) {
       ultimo = null;
+      $("#preco-comparar").hidden = true;
       $("#preco-novo").textContent = "—";
       $("#preco-detalhes").hidden = true;
       $("#preco-alerta").hidden = true;
@@ -405,6 +407,19 @@ function controleReducao(raiz, aoMudar) {
       `${formatarMoedaComSinal(r.diferenca)} (${formatarPercentualComSinal(r.diferencaPct)})`;
     $("#preco-detalhes").hidden = false;
     $("#preco-alerta").hidden = !(r.diferencaPct > LIMITE_ALERTA);
+
+    // Comparação: o mesmo preço com cada redução
+    const red = reducao.valor();
+    $("#preco-comparar").hidden = false;
+    $("#preco-comparar-linhas").innerHTML = [0, 30, 60, 100].map((n) => {
+      const c = calcularPrecoNovo(preco, regime, { pisCofins: pers, reducao: { cbs: n, ibs: n } });
+      const atual = red.cbs === n && red.ibs === n;
+      return `<tr data-comparar="${n}"${atual ? ' class="atual"' : ""}>
+        <td>${n === 0 ? "Nenhuma" : n === 100 ? "Zero (100%)" : n + "%"}</td>
+        <td class="num">${esc(formatarMoeda(c.precoNovo))}</td>
+        <td class="num">${esc(formatarPercentualComSinal(c.diferencaPct))}</td>
+      </tr>`;
+    }).join("");
   }
 
   function descricaoRegime(r) {
@@ -422,6 +437,12 @@ function controleReducao(raiz, aoMudar) {
   inPreco.addEventListener("input", atualizar);
   inPers.addEventListener("input", atualizar);
   inItem.addEventListener("input", atualizar);
+  $("#preco-comparar-linhas").addEventListener("click", (ev) => {
+    const tr = ev.target.closest("[data-comparar]");
+    if (!tr) return;
+    const n = Number(tr.dataset.comparar);
+    reducao.definir({ cbs: n, ibs: n });
+  });
   desenharHistorico();
 
   telas.preco = {
@@ -1211,6 +1232,88 @@ function controleReducao(raiz, aoMudar) {
 })();
 
 /* =================================================================== */
+/* Proposta de honorários                                               */
+/* =================================================================== */
+
+(function telaProposta() {
+  const CHAVE = "reformaFacil.proposta.v1";
+  const salvo = armazenamento.ler(CHAVE) || {};
+  const campos = ["escritorio", "contato", "cliente", "extra", "valor", "condicoes", "validade"];
+  const el = Object.fromEntries(campos.map((c) => [c, $("#prop-" + c)]));
+  let tipo = salvo.tipo === "mensal" ? "mensal" : "unico";
+  let marcados = Array.isArray(salvo.marcados) ? salvo.marcados : SERVICOS_PROPOSTA.map((_, i) => i < 4);
+  let ultimo = null;
+
+  if (!salvo.escritorio && ESCRITORIO.nome) salvo.escritorio = ESCRITORIO.nome;
+  for (const c of campos) if (typeof salvo[c] === "string") el[c].value = salvo[c];
+
+  $("#prop-servicos").innerHTML = SERVICOS_PROPOSTA.map((s, i) =>
+    `<label class="campo-check"><input type="checkbox" data-servico="${i}"${marcados[i] ? " checked" : ""}> ${esc(s)}</label>`).join("");
+
+  const botoesTipo = $$("[data-prop-tipo]");
+  function marcarTipo() { botoesTipo.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.propTipo === tipo))); }
+  marcarTipo();
+
+  function salvar() {
+    const dados = { tipo, marcados };
+    for (const c of campos) dados[c] = el[c].value;
+    armazenamento.gravar(CHAVE, dados);
+  }
+
+  function atualizar() {
+    const servicos = SERVICOS_PROPOSTA.filter((_, i) => marcados[i]);
+    if (el.extra.value.trim()) servicos.push(el.extra.value.trim());
+    const valorTxt = el.valor.value.trim();
+    const r = montarProposta({
+      escritorio: el.escritorio.value, contato: el.contato.value, cliente: el.cliente.value,
+      servicos, valor: valorTxt ? parseValor(valorTxt) : NaN, tipo, condicoes: el.condicoes.value,
+      hojeIso: hojeIso(), validadeDias: parseValor(el.validade.value || "15"),
+    });
+    const msg = $("#prop-mensagem");
+    if (!r.ok) {
+      ultimo = null;
+      msg.textContent = r.erro;
+      msg.hidden = false;
+      $("#prop-previa").hidden = true;
+    } else {
+      ultimo = r;
+      msg.hidden = true;
+      $("#prop-previa").textContent = r.linhas.join("\n");
+      $("#prop-previa").hidden = false;
+    }
+    salvar();
+  }
+
+  $("#tela-proposta").addEventListener("input", atualizar);
+  $("#prop-servicos").addEventListener("change", (ev) => {
+    marcados[Number(ev.target.dataset.servico)] = ev.target.checked;
+    atualizar();
+  });
+  botoesTipo.forEach((b) => b.addEventListener("click", () => { tipo = b.dataset.propTipo; marcarTipo(); atualizar(); }));
+
+  telas.proposta = {
+    aoMostrar() { atualizar(); },
+    texto() { return ultimo ? ultimo.linhas.join("\n") : ""; },
+    impressao() {
+      if (!ultimo) return "<h1>Proposta de serviços</h1><p>Preencha cliente, serviços e valor.</p>";
+      const [titulo, , ...resto] = ultimo.linhas;
+      let corpo = "";
+      let itens = [];
+      const fecharLista = () => { if (itens.length) { corpo += `<ul>${itens.join("")}</ul>`; itens = []; } };
+      for (const l of resto) {
+        if (l.startsWith("• ")) { itens.push(`<li>${esc(l.slice(2))}</li>`); continue; }
+        fecharLista();
+        corpo += l ? `<p>${esc(l)}</p>` : '<div class="espaco-proposta"></div>';
+      }
+      fecharLista();
+      return `<h1>${esc(titulo)}</h1>${corpo}
+        <p class="assinatura-proposta">______________________________<br>${esc(el.escritorio.value.trim() || "Responsável")}</p>
+        <p class="rodape-impressao">Gerada em ${esc(dataHoraAgora())}.</p>`;
+    }
+  };
+})();
+
+/* =================================================================== */
 /* Início                                                               */
 /* =================================================================== */
 
@@ -1450,6 +1553,43 @@ function textoChecklist(marcados, cliente) {
     desenhar();
   });
   desenhar();
+})();
+
+// Cópia de segurança dos dados do aparelho (arquivo .json)
+(function copiaSeguranca() {
+  const aviso = $("#backup-msg");
+  $("#backup-baixar").addEventListener("click", () => {
+    const dados = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        dados[k] = localStorage.getItem(k);
+      }
+    } catch { /* sem acesso */ }
+    const copia = montarBackup(dados, new Date().toISOString());
+    const n = Object.keys(copia.itens).length;
+    baixarArquivo(new TextEncoder().encode(JSON.stringify(copia, null, 1)), `reforma-contabil-copia-${hojeIso()}.json`, "application/json");
+    aviso.hidden = false;
+    aviso.textContent = n
+      ? `Cópia baixada (${n} ${n === 1 ? "item" : "itens"}). Guarde o arquivo; no outro aparelho, toque em “Restaurar de uma cópia”.`
+      : "Ainda não há dados para copiar.";
+  });
+  $("#backup-arquivo").addEventListener("change", async (ev) => {
+    const arquivo = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!arquivo) return;
+    aviso.hidden = false;
+    const r = lerBackup(await arquivo.text());
+    if (!r.ok) { aviso.textContent = r.erro; return; }
+    try {
+      for (const [k, v] of Object.entries(r.itens)) localStorage.setItem(k, v);
+    } catch {
+      aviso.textContent = "Não foi possível gravar neste aparelho.";
+      return;
+    }
+    aviso.textContent = "Dados restaurados. Recarregando…";
+    setTimeout(() => location.reload(), 800);
+  });
 })();
 
 // Glossário: termos da reforma em linguagem simples, para copiar ao cliente.

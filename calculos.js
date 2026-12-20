@@ -350,6 +350,81 @@ function trechosDaPalavra(p) {
   return s ? [p, ...s] : [p];
 }
 
+// Proposta de honorários: serviços sugeridos (o contador marca os que vai oferecer).
+export const SERVICOS_PROPOSTA = [
+  "Diagnóstico do impacto da Reforma Tributária no negócio",
+  "Classificação fiscal (cClassTrib e CST) dos produtos e serviços",
+  "Revisão da tabela de preços com CBS e IBS",
+  "Inventário do estoque e apuração do crédito do estoque",
+  "Adequação do emissor de notas / ERP aos campos de CBS e IBS",
+  "Análise do regime: Simples Nacional ou CBS e IBS pelo regime regular",
+  "Acompanhamento mensal da transição (2026 a 2033)",
+];
+
+function somarDias(iso, dias) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const t = new Date(Date.UTC(a, m - 1, d + dias));
+  return t.toISOString().slice(0, 10);
+}
+
+/**
+ * Monta o texto da proposta. Valores vêm só do que o contador digitou.
+ * @returns {{ok:boolean, erro?:string, validade?:string, linhas?:string[]}}
+ */
+export function montarProposta({ escritorio = "", contato = "", cliente = "", servicos = [], valor, tipo = "unico", condicoes = "", hojeIso, validadeDias = 15 }) {
+  const lista = (servicos || []).map((s) => String(s).trim()).filter(Boolean);
+  if (!String(cliente).trim()) return { ok: false, erro: "Informe o nome do cliente." };
+  if (!lista.length) return { ok: false, erro: "Marque pelo menos um serviço." };
+  if (!Number.isFinite(valor) || valor <= 0) return { ok: false, erro: "Informe o valor dos honorários." };
+  const dias = Number.isFinite(validadeDias) && validadeDias > 0 ? Math.round(validadeDias) : 15;
+  const validade = somarDias(hojeIso, dias);
+  const br = (iso) => iso.split("-").reverse().join("/");
+  const sufixo = { mensal: " por mês", unico: " (valor único)" }[tipo] || "";
+  const linhas = [
+    "PROPOSTA DE SERVIÇOS — REFORMA TRIBUTÁRIA",
+    "",
+    escritorio.trim() ? `De: ${escritorio.trim()}` : null,
+    `Para: ${String(cliente).trim()}`,
+    `Data: ${br(hojeIso)}`,
+    "",
+    "A Reforma Tributária (EC 132/2023 e LC 214/2025) troca PIS, Cofins, ICMS e ISS pela CBS e pelo IBS, com transição a partir de 2026. Preços, notas fiscais, cadastros e créditos precisam ser revistos.",
+    "",
+    "Serviços incluídos:",
+    ...lista.map((s) => `• ${s}`),
+    "",
+    `Investimento: ${formatarMoeda(valor)}${sufixo}`,
+    String(condicoes).trim() ? `Condições: ${String(condicoes).trim()}` : null,
+    `Proposta válida até ${br(validade)}.`,
+    contato.trim() ? `Contato: ${contato.trim()}` : null,
+  ].filter((l) => l !== null);
+  return { ok: true, validade, linhas };
+}
+
+// Cópia de segurança: só as chaves do app; a chave privada (do dono) nunca entra.
+const PREFIXO_DADOS = "reformaFacil.";
+const NUNCA_COPIAR = ["reformaFacil.chavePrivada.v1"];
+
+export function montarBackup(dados, agoraIso) {
+  const itens = {};
+  for (const [k, v] of Object.entries(dados || {})) {
+    if (k.startsWith(PREFIXO_DADOS) && !NUNCA_COPIAR.includes(k) && typeof v === "string") itens[k] = v;
+  }
+  return { app: "Reforma Contábil", formato: 1, geradoEm: agoraIso, itens };
+}
+
+export function lerBackup(texto) {
+  let obj;
+  try { obj = JSON.parse(texto); } catch { return { ok: false, erro: "Arquivo inválido." }; }
+  if (!obj || obj.app !== "Reforma Contábil" || obj.formato !== 1 || typeof obj.itens !== "object" || !obj.itens) {
+    return { ok: false, erro: "Este arquivo não é uma cópia do Reforma Contábil." };
+  }
+  const itens = {};
+  for (const [k, v] of Object.entries(obj.itens)) {
+    if (k.startsWith(PREFIXO_DADOS) && !NUNCA_COPIAR.includes(k) && typeof v === "string") itens[k] = v;
+  }
+  return { ok: true, itens, geradoEm: obj.geradoEm || "" };
+}
+
 // Histórico de cálculos: o mais recente primeiro, sem repetidos (mesma `chave`).
 // Se a entrada anterior é do mesmo `grupo` e foi gravada há menos de `janelaMs`
 // (ainda digitando o valor), ela é substituída em vez de virar outra linha.

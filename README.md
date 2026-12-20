@@ -39,6 +39,12 @@ Quatro ferramentas:
 
 **Sem internet:** uma faixa avisa quando o aparelho está sem conexão; o app segue funcionando com os dados guardados.
 
+**Proposta de honorários:** tela nova (#proposta) para o contador montar a proposta da consultoria da reforma: serviços sugeridos (lista em `SERVICOS_PROPOSTA`, calculos.js), valor único ou mensal, condições e validade. Sai em texto, WhatsApp e PDF com linha de assinatura. Nome e contato ficam guardados.
+
+**Comparar reduções:** no Preço novo, a tabela "Comparar com e sem redução" mostra o mesmo preço com nenhuma, 30%, 60% e 100% de redução; tocar numa linha aplica a redução.
+
+**Cópia de segurança:** na tela inicial, baixa um arquivo .json com os dados do aparelho (código de acesso, histórico, checklists, favoritos, proposta) e restaura em outro aparelho. A chave privada de quem gera códigos nunca entra na cópia.
+
 E mais: **Planilha completa da reforma** — um botão na tela inicial busca os dados oficiais mais recentes (coletados de hora em hora pelo robô na Receita, na Fazenda e no Senado) e baixa um Excel (.xlsx) com abas: Resumo, Alíquotas, Prazos, Novidades (com link), Códigos cClassTrib (com filtro) e Links oficiais. Montado no próprio aparelho, sem biblioteca e sem servidor (`planilha.js`).
 
 **Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas e a planilha completa — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.

@@ -709,3 +709,33 @@ details.bloco summary h2 .contador-novos:empty { display: none; }
 
 /* Enviar notícia */
 .lista-novidades .enviar-novidade { display: inline; padding: 0; color: var(--texto); font-weight: 600; text-decoration: underline; white-space: nowrap; }
+
+/* Comparar reduções (Preço novo) */
+.tabela-comparar { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+.tabela-comparar th { text-align: left; font-size: 0.8rem; color: var(--texto-suave); font-weight: 700; padding: 6px 4px; border-bottom: 1px solid var(--borda); }
+.tabela-comparar td { padding: 12px 4px; border-bottom: 1px solid var(--borda); cursor: pointer; }
+.tabela-comparar .num, .tabela-comparar th:not(:first-child) { text-align: right; }
+.tabela-comparar tr.atual td { font-weight: 700; background: #f2f2f2; }
+
+/* Proposta */
+#prop-servicos .campo-check { align-items: flex-start; min-height: 0; padding: 8px 0; line-height: 1.35; }
+#prop-servicos .campo-check input { flex: none; margin-top: 0; }
+#prop-extra { margin-top: 8px; }
+.previa-proposta {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0 0 8px;
+  padding: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+/* Cópia de segurança */
+.botao-arquivo { display: flex; align-items: center; justify-content: center; margin-top: 8px; cursor: pointer; }
+#impressao .assinatura-proposta { margin-top: 56px; }
+.espaco-proposta { height: 12px; }
+#impressao ul { margin: 4px 0 4px 20px; padding: 0; }
+#impressao li { margin: 3px 0; }

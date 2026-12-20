@@ -5,7 +5,7 @@ import {
   formatarMoedaComSinal, formatarPercentualComSinal,
   calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
   normalizarTexto, buscarCodigos, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades, avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades, avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes, montarProposta, montarBackup, lerBackup
 } from "../calculos.js";
 import { CONFIG } from "../config.js";
 
@@ -361,4 +361,39 @@ test("checklist por cliente: lê formato antigo e novo", () => {
   const novo = { atual: "Padaria", clientes: { Padaria: [true] } };
   assert.deepEqual(lerChecklistClientes(novo), novo);
   assert.deepEqual(lerChecklistClientes({ x: 1 }), { atual: "", clientes: {} });
+});
+
+test("proposta de honorários: texto, validade e erros", () => {
+  const base = { escritorio: "Contabilidade Exemplo", cliente: "Padaria Sol", servicos: ["Serviço A", "Serviço B"], valor: 1500, hojeIso: "2026-12-20" };
+  const r = montarProposta(base);
+  assert.equal(r.ok, true);
+  assert.equal(r.validade, "2027-01-04");
+  const t = r.linhas.join("\n");
+  assert.match(t, /De: Contabilidade Exemplo/);
+  assert.match(t, /Para: Padaria Sol/);
+  assert.match(t, /• Serviço A\n• Serviço B/);
+  assert.match(t, /Investimento: R\$\s1\.500,00 \(valor único\)/);
+  assert.match(t, /válida até 04\/01\/2027/);
+  assert.doesNotMatch(t, /Condições|Contato/);
+  const m = montarProposta({ ...base, tipo: "mensal", condicoes: "Todo dia 10", contato: "(55) 99999-0000", validadeDias: 30 });
+  assert.match(m.linhas.join("\n"), /por mês\nCondições: Todo dia 10\nProposta válida até 19\/01\/2027\.\nContato: \(55\) 99999-0000/);
+  assert.equal(montarProposta({ ...base, cliente: " " }).ok, false);
+  assert.equal(montarProposta({ ...base, servicos: [] }).ok, false);
+  assert.equal(montarProposta({ ...base, valor: NaN }).ok, false);
+});
+
+test("cópia de segurança: só dados do app e nunca a chave privada", () => {
+  const c = montarBackup({
+    "reformaFacil.licenca.v1": '"RF1.x"',
+    "reformaFacil.chavePrivada.v1": '"SEGREDO"',
+    "outroApp": "1",
+  }, "2026-12-20T10:00:00Z");
+  assert.deepEqual(Object.keys(c.itens), ["reformaFacil.licenca.v1"]);
+  const r = lerBackup(JSON.stringify(c));
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.itens, { "reformaFacil.licenca.v1": '"RF1.x"' });
+  const malicioso = JSON.stringify({ app: "Reforma Contábil", formato: 1, itens: { "reformaFacil.chavePrivada.v1": "x", "x": "y", "reformaFacil.a": 5 } });
+  assert.deepEqual(lerBackup(malicioso).itens, {});
+  assert.equal(lerBackup("não é json").ok, false);
+  assert.equal(lerBackup('{"app":"outro"}').ok, false);
 });
