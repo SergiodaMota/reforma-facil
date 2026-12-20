@@ -563,6 +563,11 @@
         <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
         <button type="button" class="botao" data-acao="pdf">PDF</button>
       </div>
+      <details class="bloco mais-opcoes" id="xml-notas" hidden>
+        <summary><h2>Notas técnicas da NF-e <span class="contador-novos" id="xml-notas-novas" hidden></span></h2></summary>
+        <ul class="lista-novidades" id="xml-notas-lista"></ul>
+        <p class="ajuda" id="xml-notas-info"></p>
+      </details>
       <footer class="rodape">Confere com a tabela oficial de cClassTrib e os Anexos da LC 214/2025. Erro: precisa corrigir. Conferir: veja as condições antes. <span data-versao-regras></span></footer>
     </section>
 
@@ -705,6 +710,7 @@
         <dt>“Vale tirar o IBS/CBS do Simples?”</dt><dd><a href="#simples">Simples: IBS/CBS por fora?</a>: com o faturamento, as compras e o DAS do cliente, compara as duas opções e lembra o prazo (setembro ou março).</dd>
         <dt>“Qual cliente ainda está pendente?”</dt><dd><a href="#clientes">Carteira de clientes</a>: todos os clientes com diagnóstico, checklist e o que falta, numa lista só, com Excel.</dd>
         <dt>“A lei mudou de novo?”</dt><dd>O robô confere o texto oficial todo dia. Se um artigo ou anexo mudar, o app avisa na tela inicial e mostra o que saiu e o que entrou, em <a href="#lei">Consultar a lei</a>.</dd>
+        <dt>“Saiu nota técnica nova da NF-e?”</dt><dd>O robô confere o Portal da NF-e todo dia. Nota técnica nova aparece nas Novidades e em <a href="#xml">Conferir nota fiscal</a>.</dd>
         <dt>“Essa nota saiu certa?”</dt><dd><a href="#xml">Conferir nota fiscal</a>: envie o XML e veja item por item o que está errado no IBS/CBS (CST, cClassTrib, alíquota, conta e redução do NCM).</dd>
         <dt>“Qual destes 300 produtos tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a> → Vários produtos de uma vez: envie a planilha do cliente e receba de volta com redução, artigo e cClassTrib.</dd>
         <dt>“O que muda para este cliente?”</dt><dd><a href="#diagnostico">Diagnóstico do cliente</a>: 4 perguntas e um relatório com o artigo da lei de cada ponto, pronto para enviar.</dd>

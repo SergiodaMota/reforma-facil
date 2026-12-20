@@ -1608,8 +1608,20 @@ function controleReducao(raiz, aoMudar) {
     return linhas.join("\n");
   }
 
+  async function mostrarNotas() {
+    const d = await buscarJson("data/notas-tecnicas.json");
+    const itens = d && Array.isArray(d.itens) ? d.itens : [];
+    $("#xml-notas").hidden = !itens.length;
+    if (!itens.length) return;
+    const novas = itens.filter((n) => n.vistaEm && diasDesde(n.vistaEm) <= 30).length;
+    $("#xml-notas-novas").hidden = !novas;
+    $("#xml-notas-novas").textContent = `${novas} ${novas === 1 ? "nova" : "novas"}`;
+    $("#xml-notas-lista").innerHTML = itens.slice(0, 8).map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener">${n.vistaEm && diasDesde(n.vistaEm) <= 30 ? '<span class="selo-novo">Nova</span>' : ""}${esc(n.titulo)}</a>${n.data ? `<span class="meta">${esc(dataBr(n.data))}</span>` : ""}</li>`).join("");
+    $("#xml-notas-info").innerHTML = `Lista do <a href="${esc(d.url)}" target="_blank" rel="noopener">Portal da NF-e</a>, conferida pelo robô em ${esc(dataBr(d.conferidoEm))}. Nota nova também aparece nas Novidades da tela inicial.`;
+  }
+
   telas.xml = {
-    aoMostrar() { carregarBase().catch(() => {}); },
+    aoMostrar() { carregarBase().catch(() => {}); mostrarNotas(); },
     texto() {
       if (!conferencias.length) return "";
       return "Conferência de IBS/CBS nas notas fiscais\n\n" + conferencias.map(textoNota).join("\n\n") + "\n\n" + AVISO_TEXTO;
@@ -2024,11 +2036,22 @@ async function mostrarMudancaLei() {
   $("#inicio-lei-mudou-link").addEventListener("click", () => { leiAbrirMudancas = true; });
 }
 
+// Notas técnicas da NF-e que apareceram nos últimos 30 dias viram novidade.
+async function notasTecnicasRecentes() {
+  const d = await buscarJson("data/notas-tecnicas.json");
+  return (d && Array.isArray(d.itens) ? d.itens : [])
+    .filter((n) => n.vistaEm && diasDesde(n.vistaEm) <= 30)
+    .map((n) => ({ titulo: `Nova nota técnica da NF-e: ${n.titulo}`, link: n.link, data: n.vistaEm, fonte: "Portal da NF-e", importante: true }));
+}
+
 async function mostrarNovidades() {
   try {
     const r = await fetch("data/novidades.json");
     if (r.ok) {
-      const validos = ((await r.json()).itens || []).filter((n) => /^https:\/\//.test(n.link));
+      const notas = await notasTecnicasRecentes();
+      const validos = [...notas, ...((await r.json()).itens || [])]
+        .filter((n) => /^https:\/\//.test(n.link))
+        .sort((a, b) => String(b.data).localeCompare(String(a.data)));
       const marcado = marcarNovidades(validos, armazenamento.ler(CHAVE_NOVIDADES));
       const itens = marcado.itens;
       if (marcado.vistoAte) armazenamento.gravar(CHAVE_NOVIDADES, marcado.vistoAte);
