@@ -43,6 +43,7 @@
       <nav class="menu" aria-label="Ferramentas">
         <a class="item-menu" href="#diagnostico"><span class="item-titulo">Diagnóstico do cliente</span><span class="item-desc">4 perguntas: o que muda para ele, com o artigo da lei</span></a>
         <a class="item-menu" href="#clientes"><span class="item-titulo">Carteira de clientes</span><span class="item-desc">Quem está pendente, de uma olhada só</span></a>
+        <a class="item-menu" href="#simples"><span class="item-titulo">Simples: IBS/CBS por fora?</span><span class="item-desc">Simula se vale optar pelo regime regular</span></a>
         <a class="item-menu" href="#xml"><span class="item-titulo">Conferir nota fiscal (XML)</span><span class="item-desc">Acha erro de IBS/CBS antes de virar problema</span></a>
         <a class="item-menu" href="#preco"><span class="item-titulo">Preço novo</span><span class="item-desc">Converte um preço para CBS e IBS</span></a>
         <a class="item-menu" href="#lista"><span class="item-titulo">Lista de preços</span><span class="item-desc">A tabela inteira do cliente de uma vez</span></a>
@@ -509,6 +510,44 @@
       </div>
     </section>
 
+    <!-- ===================== Simulador Simples x regime regular ===================== -->
+    <section id="tela-simples" class="tela" data-titulo="Simples: IBS/CBS por fora?" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Simples: IBS/CBS por fora?</h1>
+      <p class="ajuda">O optante do Simples pode recolher IBS e CBS pelo regime regular, fora do DAS. Preencha os números do mês do cliente e compare.</p>
+      <div class="campo"><label for="sim-fat">Faturamento do mês (R$)</label>
+        <input id="sim-fat" type="text" inputmode="decimal" autocomplete="off" value="50.000,00"></div>
+      <div class="campo"><label for="sim-emp">Quanto vende para empresas (%)</label>
+        <input id="sim-emp" type="text" inputmode="decimal" autocomplete="off" value="70"></div>
+      <div class="campo"><label for="sim-compras">Compras do mês com nota de empresas do regime regular (R$)</label>
+        <input id="sim-compras" type="text" inputmode="decimal" autocomplete="off" value="25.000,00"></div>
+      <div class="campo"><label for="sim-das">Alíquota efetiva do DAS (%)</label>
+        <input id="sim-das" type="text" inputmode="decimal" autocomplete="off" value="6"></div>
+      <div class="campo"><label for="sim-parte">Parte do DAS que é IBS/CBS (%)</label>
+        <input id="sim-parte" type="text" inputmode="decimal" autocomplete="off" value="15,5">
+        <p class="ajuda">Está na partilha do anexo e faixa do cliente (a CBS ocupa o lugar do PIS/Cofins). Ex.: Anexo I, 1ª faixa: PIS 2,76% + Cofins 12,74% = 15,5%.</p></div>
+      <div class="campo"><label for="sim-aliq">Alíquota de IBS + CBS do ano (%)</label>
+        <input id="sim-aliq" type="text" inputmode="decimal" autocomplete="off">
+        <p class="ajuda" id="sim-aliq-ajuda"></p></div>
+      <fieldset class="campo">
+        <legend>Redução do produto ou serviço</legend>
+        <div class="lista-clientes" id="sim-reducao">
+          <button type="button" class="chip" data-sim-red="0" aria-pressed="true">Nenhuma</button>
+          <button type="button" class="chip" data-sim-red="30" aria-pressed="false">30%</button>
+          <button type="button" class="chip" data-sim-red="60" aria-pressed="false">60%</button>
+          <button type="button" class="chip" data-sim-red="100" aria-pressed="false">Zero</button>
+        </div>
+      </fieldset>
+      <p class="mensagem" id="sim-mensagem" role="status" hidden></p>
+      <div id="sim-resultado"></div>
+      <div class="acoes" data-acoes="simples" hidden>
+        <button type="button" class="botao" data-acao="copiar">Copiar</button>
+        <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+        <button type="button" class="botao" data-acao="pdf">PDF</button>
+      </div>
+      <footer class="rodape">Estimativa: vendas a empresas mantêm o preço sem imposto (IBS/CBS destacado por fora) e vendas ao consumidor mantêm o preço final. Base: LC 214/2025, arts. 41, § 3º, e 47, § 9º; LC 123, art. 13, §§ 9º e 10, e art. 23, §§ 1º-A e 2º. <span data-versao-regras></span></footer>
+    </section>
+
     <!-- ===================== Conferir nota fiscal (XML) ===================== -->
     <section id="tela-xml" class="tela" data-titulo="Conferir nota fiscal" hidden>
       <a class="voltar" href="#">← Voltar</a>
@@ -663,6 +702,7 @@
       <dl class="tabela-sobre">
         <dt>“Quanto vai ficar meu preço?”</dt><dd><a href="#preco">Preço novo</a>: converte o preço de hoje para CBS e IBS e compara com e sem redução.</dd>
         <dt>Tabela de preços do cliente</dt><dd><a href="#lista">Lista de preços</a>: a tabela inteira de uma vez.</dd>
+        <dt>“Vale tirar o IBS/CBS do Simples?”</dt><dd><a href="#simples">Simples: IBS/CBS por fora?</a>: com o faturamento, as compras e o DAS do cliente, compara as duas opções e lembra o prazo (setembro ou março).</dd>
         <dt>“Qual cliente ainda está pendente?”</dt><dd><a href="#clientes">Carteira de clientes</a>: todos os clientes com diagnóstico, checklist e o que falta, numa lista só, com Excel.</dd>
         <dt>“A lei mudou de novo?”</dt><dd>O robô confere o texto oficial todo dia. Se um artigo ou anexo mudar, o app avisa na tela inicial e mostra o que saiu e o que entrou, em <a href="#lei">Consultar a lei</a>.</dd>
         <dt>“Essa nota saiu certa?”</dt><dd><a href="#xml">Conferir nota fiscal</a>: envie o XML e veja item por item o que está errado no IBS/CBS (CST, cClassTrib, alíquota, conta e redução do NCM).</dd>

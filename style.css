@@ -841,3 +841,11 @@ mark { background: #111; color: #fff; padding: 0 2px; border-radius: 2px; }
 .pendencias { margin: 6px 0 10px; padding-left: 1.2em; }
 .obs-cliente { width: 100%; margin-bottom: 10px; }
 .cartao-cliente .linha-botoes { grid-template-columns: 1fr 1fr; }
+
+/* Simulador Simples */
+.tabela-simulacao { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 0.95rem; }
+.tabela-simulacao th, .tabela-simulacao td { padding: 8px 6px; border-bottom: 1px solid var(--borda, #ddd); text-align: right; vertical-align: top; }
+.tabela-simulacao th[scope="row"] { text-align: left; font-weight: 400; }
+.tabela-simulacao thead th { font-weight: 700; }
+.tabela-simulacao .linha-forte th, .tabela-simulacao .linha-forte td { font-weight: 700; border-top: 2px solid var(--texto); }
+.tabela-simulacao td { white-space: nowrap; }

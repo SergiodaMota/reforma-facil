@@ -497,3 +497,21 @@ test("carteira: junta diagnóstico e checklist e lista pendências", async () =>
   assert.equal(abaCarteira(linhas).linhas.length, 4);
   assert.deepEqual(lerCarteira(null), { clientes: {} });
 });
+
+test("simulador Simples: compras com crédito e venda a empresas favorecem o regime regular", async () => {
+  const { simularOpcaoSimples: s } = await import("../calculos.js");
+  const b2b = s({ faturamento: 100000, percEmpresas: 100, compras: 60000, aliqDas: 10, parteIbsCbs: 15, aliqIbsCbs: 10.5, reducao: 0 });
+  assert.equal(b2b.simples.das, 10000);
+  assert.equal(b2b.simples.creditoClientes, 1500);
+  assert.equal(b2b.regular.das, 8500);
+  assert.equal(b2b.regular.ibsCbs, 4200);           // 10,5% × (100.000 − 60.000)
+  assert.equal(b2b.regular.creditoClientes, 10500);
+  assert.equal(b2b.diferenca, 7800);                 // 1.500 do DAS + 6.300 de créditos
+  assert.equal(b2b.recomendacao, "regular");
+  const b2c = s({ faturamento: 100000, percEmpresas: 0, compras: 5000, aliqDas: 10, parteIbsCbs: 15, aliqIbsCbs: 10.5 });
+  assert.equal(b2c.recomendacao, "simples");
+  assert.ok(b2c.diferenca < 0);
+  const zero = s({ faturamento: 100000, percEmpresas: 50, compras: 0, aliqDas: 10, parteIbsCbs: 15, aliqIbsCbs: 10.5, reducao: 100 });
+  assert.equal(zero.aliqEfetiva, 0);
+  assert.equal(zero.regular.ibsCbs, 0);
+});

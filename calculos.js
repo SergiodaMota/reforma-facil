@@ -822,7 +822,7 @@ export function diagnosticarCliente(resp, cfg = {}) {
     if (paraEmpresas) {
       add("Avaliar: IBS/CBS por fora do Simples",
         "Hoje o optante do Simples não toma créditos nas compras, e o cliente empresa só toma crédito do valor pago dentro do DAS (art. 47, § 9º). O Simples pode optar por recolher IBS e CBS pelo regime regular (art. 41, § 3º): passa a tomar créditos e o cliente empresa recebe crédito cheio. Para quem vende a empresas, faça a conta das duas formas.",
-        [47, 41], { hash: "#preco", rotulo: "Simular preço" });
+        [47, 41], { hash: "#simples", rotulo: "Simular as duas opções" });
     } else {
       add("Vende a consumidor final: o crédito do cliente não pesa",
         "Pessoa física não toma crédito de IBS/CBS. Em geral, ficar com tudo no DAS continua sendo o mais simples; a opção pelo regime regular (art. 41, § 3º) costuma interessar mais a quem vende para empresas.",
@@ -1028,4 +1028,51 @@ export function resumoCarteira(carteira, checklist, totalChecklist, cfg = {}) {
     };
   });
   return linhas.sort((a, b) => b.pendencias.length - a.pendencias.length || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+// ===================================================================
+// Simples Nacional: ficar com tudo no DAS ou recolher IBS/CBS por fora?
+// Valores mensais em R$, percentuais em % (ex.: 6 = 6%).
+// Premissas: vendas a empresas mantêm o preço sem imposto (o IBS/CBS vai
+// destacado por fora); vendas ao consumidor mantêm o preço final.
+// ===================================================================
+export function simularOpcaoSimples(e) {
+  const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const fat = Math.max(0, n(e.faturamento));
+  const pEmp = Math.min(100, Math.max(0, n(e.percEmpresas))) / 100;
+  const compras = Math.max(0, n(e.compras));
+  const das = Math.max(0, n(e.aliqDas)) / 100;
+  const parte = Math.min(100, Math.max(0, n(e.parteIbsCbs))) / 100;
+  const aliq = Math.max(0, n(e.aliqIbsCbs)) / 100 * (1 - Math.min(100, Math.max(0, n(e.reducao))) / 100);
+  const r2 = (v) => Math.round(v * 100) / 100;
+
+  const vendEmp = fat * pEmp, vendCons = fat - vendEmp;
+  const ibsCbsNoDas = fat * das * parte;           // parcela de IBS/CBS que vai na guia
+  const simples = {
+    das: r2(fat * das),
+    creditoClientes: r2(vendEmp * das * parte),    // LC 123, art. 23, §§ 1º-A e 2º
+    liquido: r2(fat - fat * das),
+  };
+  const baseCons = vendCons / (1 + aliq);           // preço final mantido: o imposto sai de dentro
+  const debito = aliq * (vendEmp + baseCons);
+  const creditos = aliq * compras;
+  const ibsCbs = Math.max(0, debito - creditos);
+  const saldoCredor = Math.max(0, creditos - debito);
+  const dasResto = fat * das - ibsCbsNoDas;
+  const regular = {
+    das: r2(dasResto),
+    ibsCbs: r2(ibsCbs),
+    creditosCompras: r2(creditos),
+    saldoCredor: r2(saldoCredor),
+    creditoClientes: r2(vendEmp * aliq),
+    cobradoDosClientes: r2(vendEmp * aliq),
+    liquido: r2(vendEmp * (1 + aliq) + vendCons - dasResto - ibsCbs),
+  };
+  const diferenca = r2(regular.liquido - simples.liquido);
+  const limiar = Math.max(1, fat * 0.002);
+  return {
+    simples, regular, diferenca,
+    aliqEfetiva: r2(aliq * 100),
+    recomendacao: diferenca > limiar ? "regular" : diferenca < -limiar ? "simples" : "empate",
+  };
 }

@@ -53,6 +53,8 @@ Quatro ferramentas:
 
 **Consultar a lei:** a LC 214/2025 inteira no app (#lei), por palavra ou número de artigo, funcionando sem internet. O texto vem do site do Planalto (`scripts/converter-lei.js`), sem o texto revogado; o robô diário confere e só regrava `data/lc214.json` se a lei mudar. Os Anexos (listas de NCM) abrem no site oficial.
 
+**Simples: IBS/CBS por fora?** (#simples): com faturamento, % vendido a empresas, compras com crédito, DAS e a parte de IBS/CBS do DAS, compara ficar com tudo no DAS ou recolher IBS/CBS pelo regime regular (LC 214, art. 41 § 3º e 47 § 9º; LC 123, art. 13 §§ 9º e 10, art. 23 §§ 1º-A e 2º), com o prazo da opção (setembro ou março).
+
 **Carteira de clientes** (#clientes): todos os clientes do escritório numa lista, juntando o Diagnóstico (salvo automaticamente quando tem o nome do cliente) e o Checklist da virada, com as pendências de cada um, observação, atalhos para Diagnóstico/Checklist/Proposta e Excel. Fica no aparelho (`reformaFacil.carteira.v1`, entra na cópia de segurança).
 
 **Conferir nota fiscal (XML)** (#xml): escolha um ou mais XML de NF-e/NFC-e e o app confere, item por item, o grupo IBS/CBS (layout da NT 2025.002): cClassTrib existe na tabela oficial, CST combina, alíquota do ano (arts. 343, 344, 346 e 347), redução do cClassTrib, conta do valor e se o NCM está num anexo de redução. Resultado em tela, Excel, PDF ou WhatsApp. O XML não sai do aparelho (`nfe.js`).

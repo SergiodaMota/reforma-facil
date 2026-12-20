@@ -11,7 +11,7 @@ import {
   MENSAGENS_CLIENTES, montarMensagem, resumoNovidades,
   buscarNaLei, trechoDaLei, termosDaLei, buscarNosAnexos, cclasstribDoAnexo,
   OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico, classificarLote,
-  lerCarteira, resumoCarteira
+  lerCarteira, resumoCarteira, simularOpcaoSimples
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { lerNfe, conferirNfe, abaConferencia } from "./nfe.js";
@@ -95,7 +95,7 @@ const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
 const CHAVE_LICENCA = "reformaFacil.licenca.v1";
 const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
 const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
-const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm", "xml", "clientes"]; // só abrem com o plano
+const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm", "xml", "clientes", "simples"]; // só abrem com o plano
 
 function hojeIso() {
   const d = new Date();
@@ -1429,6 +1429,91 @@ function controleReducao(raiz, aoMudar) {
         ${resultados.map((r) => `<div class="cartao-impressao">${esc(textoResultado(r)).split("\n").map((l) => `<p>${l}</p>`).join("")}</div>`).join("") || "<p>Nenhum item encontrado nos anexos.</p>"}
         ${rodapeImpressao()}`;
     }
+  };
+})();
+
+/* =================================================================== */
+/* Simples Nacional: IBS/CBS por fora? (simulador)                      */
+/* =================================================================== */
+
+(function telaSimples() {
+  const campos = { faturamento: "#sim-fat", percEmpresas: "#sim-emp", compras: "#sim-compras", aliqDas: "#sim-das", parteIbsCbs: "#sim-parte", aliqIbsCbs: "#sim-aliq" };
+  const padraoAliq = Math.round((CONFIG.cbs + CONFIG.ibs) * 10000) / 100;
+  $("#sim-aliq").value = formatarNumero(padraoAliq);
+  $("#sim-aliq-ajuda").textContent = `Padrão: ${formatarNumero(padraoAliq)}% (CBS ${formatarNumero(CONFIG.cbs * 100)}% + IBS ${formatarNumero(CONFIG.ibs * 100)}% de 2027). Para simular outro ano, troque o número.`;
+  let reducao = 0;
+  let r = null;
+  let entrada = null;
+
+  const pct = (v) => `${formatarNumero(v)}%`;
+  const linha = (rotulo, a, b, forte = false) => `<tr${forte ? ' class="linha-forte"' : ""}><th scope="row">${rotulo}</th><td>${a}</td><td>${b}</td></tr>`;
+
+  function calcular() {
+    entrada = { reducao };
+    for (const [k, sel] of Object.entries(campos)) entrada[k] = parseValor($(sel).value);
+    const invalido = Object.entries(campos).find(([k]) => !Number.isFinite(entrada[k]));
+    const box = $("#sim-resultado");
+    const msg = $("#sim-mensagem");
+    if (invalido || !(entrada.faturamento > 0)) {
+      r = null; box.innerHTML = ""; $('[data-acoes="simples"]').hidden = true;
+      msg.hidden = false; msg.textContent = "Preencha os números (ex.: 50.000,00).";
+      return;
+    }
+    r = simularOpcaoSimples(entrada);
+    const s = r.simples, g = r.regular, m = formatarMoeda;
+    msg.hidden = false;
+    msg.textContent = r.recomendacao === "regular"
+      ? `Optar pelo IBS/CBS por fora tende a compensar: cerca de ${m(r.diferenca)} a mais por mês para o cliente.`
+      : r.recomendacao === "simples"
+        ? `Ficar com tudo no DAS tende a compensar: optar custaria cerca de ${m(-r.diferenca)} por mês.`
+        : "Praticamente empate: decida pelo que os clientes dele preferem e pela burocracia.";
+    box.innerHTML = `<table class="tabela-simulacao">
+      <thead><tr><th></th><th scope="col">Tudo no DAS</th><th scope="col">IBS/CBS por fora</th></tr></thead>
+      <tbody>
+        ${linha("DAS", m(s.das), m(g.das))}
+        ${linha("IBS/CBS a pagar", "dentro do DAS", m(g.ibsCbs))}
+        ${linha("Créditos das compras", "não tem", m(g.creditosCompras))}
+        ${linha("Crédito que os clientes empresa recebem", m(s.creditoClientes), m(g.creditoClientes))}
+        ${linha("Resultado do mês", m(s.liquido), m(g.liquido), true)}
+      </tbody></table>
+      ${g.saldoCredor ? `<p class="ajuda">Sobra crédito de ${m(g.saldoCredor)} no mês (pode ser usado depois ou pedido de volta, conforme a lei).</p>` : ""}
+      <ul class="pendencias">
+        <li>Alíquota usada: ${pct(r.aliqEfetiva)}${reducao ? ` (com redução de ${reducao === 100 ? "100%" : reducao + "%"})` : ""}.</li>
+        <li>A opção vale por semestre (janeiro ou julho), é feita em <strong>setembro ou março</strong> e não pode ser desfeita no semestre (LC 123, art. 13, § 10).</li>
+        <li>Por fora, o cliente passa a apurar IBS/CBS todo mês: conte o custo dessa rotina.</li>
+      </ul>`;
+    $('[data-acoes="simples"]').hidden = false;
+  }
+
+  Object.values(campos).forEach((sel) => $(sel).addEventListener("input", calcular));
+  $("#sim-reducao").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-sim-red]");
+    if (!b) return;
+    reducao = Number(b.dataset.simRed);
+    $$("[data-sim-red]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    calcular();
+  });
+  calcular();
+
+  function texto() {
+    if (!r) return "";
+    const m = formatarMoeda, s = r.simples, g = r.regular;
+    return [
+      "Simples Nacional: tudo no DAS ou IBS/CBS por fora? (estimativa mensal)",
+      `Faturamento ${m(entrada.faturamento)} · ${formatarNumero(entrada.percEmpresas)}% para empresas · compras com crédito ${m(entrada.compras)} · DAS ${formatarNumero(entrada.aliqDas)}% · IBS+CBS ${formatarNumero(r.aliqEfetiva)}%`,
+      "",
+      `Tudo no DAS: DAS ${m(s.das)} · crédito aos clientes empresa ${m(s.creditoClientes)} · resultado ${m(s.liquido)}`,
+      `IBS/CBS por fora: DAS ${m(g.das)} + IBS/CBS ${m(g.ibsCbs)} (créditos ${m(g.creditosCompras)}) · crédito aos clientes empresa ${m(g.creditoClientes)} · resultado ${m(g.liquido)}`,
+      `Diferença: ${m(r.diferenca)} por mês (${r.recomendacao === "regular" ? "a favor de optar" : r.recomendacao === "simples" ? "a favor de ficar no DAS" : "empate"}).`,
+      "Opção semestral, feita em setembro ou março (LC 123, art. 13, §§ 9º e 10; LC 214/2025, art. 41, § 3º).",
+      "",
+      AVISO_TEXTO,
+    ].join("\n");
+  }
+  telas.simples = {
+    aoMostrar() { calcular(); },
+    texto,
+    impressao() { return `<h1>Simples Nacional: IBS/CBS por fora?</h1>${esc(texto()).split("\n").map((l) => `<p>${l}</p>`).join("")}${rodapeImpressao()}`; },
   };
 })();
 
