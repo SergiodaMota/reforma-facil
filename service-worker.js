@@ -1,7 +1,7 @@
 // Service worker: guarda o app no aparelho para funcionar offline.
 // Estratégia: tenta a rede primeiro (para pegar alíquotas/tabela novas) e,
 // sem internet, usa a cópia guardada. Ao publicar mudanças grandes, aumente VERSAO.
-const VERSAO = "reforma-facil-v17";
+const VERSAO = "reforma-facil-v18";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -9,6 +9,7 @@ const ARQUIVOS = [
   "./fonts/inter.woff2",
   "./app.js",
   "./calculos.js",
+  "./nfe.js",
   "./licenca.js",
   "./planilha.js",
   "./config.js",

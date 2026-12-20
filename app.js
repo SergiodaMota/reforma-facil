@@ -13,6 +13,7 @@ import {
   OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
+import { lerNfe, conferirNfe, abaConferencia } from "./nfe.js";
 import { montarAbasReforma, montarXlsx, montarAbaHistorico } from "./planilha.js";
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
@@ -93,7 +94,7 @@ const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
 const CHAVE_LICENCA = "reformaFacil.licenca.v1";
 const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
 const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
-const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm"]; // só abrem com o plano
+const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm", "xml"]; // só abrem com o plano
 
 function hojeIso() {
   const d = new Date();
@@ -1381,6 +1382,111 @@ function controleReducao(raiz, aoMudar) {
       return `<h1>NCM com redução — anexos da LC 214/2025</h1>
         <p><strong>Consulta:</strong> ${esc(inBusca.value.trim()) || "—"}</p>
         ${resultados.map((r) => `<div class="cartao-impressao">${esc(textoResultado(r)).split("\n").map((l) => `<p>${l}</p>`).join("")}</div>`).join("") || "<p>Nenhum item encontrado nos anexos.</p>"}
+        ${rodapeImpressao()}`;
+    }
+  };
+})();
+
+/* =================================================================== */
+/* Conferir nota fiscal (XML de NF-e/NFC-e)                             */
+/* =================================================================== */
+
+(function telaXml() {
+  const caixa = $("#xml-resultado");
+  const acoes = $('[data-acoes="xml"]');
+  let base = null;
+  let conferencias = [];
+
+  function mensagem(t, erro = false) {
+    const m = $("#xml-mensagem");
+    m.textContent = t; m.hidden = !t; m.classList.toggle("erro", erro);
+  }
+
+  function carregarBase() {
+    if (base) return Promise.resolve(base);
+    return Promise.all([
+      fetch("data/cclasstrib.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+      fetch("data/anexos-lc214.json").then((r) => (r.ok ? r.json() : { anexos: [] })).catch(() => ({ anexos: [] })),
+    ]).then(([t, a]) => {
+      base = { tabela: Array.isArray(t) ? t : (t.itens || []), anexos: a.anexos || [], cbs2027: Math.round(CONFIG.cbs * 10000) / 100 };
+      return base;
+    });
+  }
+
+  const ncmBr = (c) => (/^\d{8}$/.test(c) ? `${c.slice(0, 4)}.${c.slice(4, 6)}.${c.slice(6)}` : c);
+  const tituloNota = (n) => `${n.modelo === "65" ? "NFC-e" : "NF-e"} ${n.numero}${n.serie ? "/" + n.serie : ""}`;
+
+  function desenhar(falhas) {
+    caixa.innerHTML = conferencias.map((c) => {
+      const n = c.nota;
+      const comAlerta = c.itens.filter((i) => i.alertas.length);
+      const selo = c.erros ? `${c.erros} ${c.erros === 1 ? "erro" : "erros"}${c.avisos ? ` · ${c.avisos} para conferir` : ""}`
+        : c.avisos ? `${c.avisos} para conferir` : "Tudo certo";
+      return `<article class="cartao cartao-xml">
+        <p class="selo-reducao">${esc(selo)}</p>
+        <p class="cartao-codigo">${esc(tituloNota(n))} <small>${esc(dataBr(n.emissao))}</small></p>
+        <p class="contexto-lei">${esc(n.emitente.nome)}${n.valorTotal !== null ? ` — ${esc(formatarMoeda(n.valorTotal))}` : ""} — ${n.itens.length} ${n.itens.length === 1 ? "item" : "itens"}</p>
+        ${comAlerta.map((i) => `<div class="item-xml">
+          <p><strong>Item ${i.n}</strong> — ${esc(i.descricao)} <small>NCM ${esc(ncmBr(i.ncm) || "—")}${i.ibscbs && i.ibscbs.cclasstrib ? ` · cClassTrib ${esc(i.ibscbs.cclasstrib)}` : ""}</small></p>
+          <ul>${i.alertas.map((a) => `<li class="alerta-${a.nivel}"><span aria-hidden="true">${a.nivel === "erro" ? "✗" : "!"}</span> <span class="sr-only">${a.nivel === "erro" ? "Erro:" : "Conferir:"}</span>${esc(a.texto)}</li>`).join("")}</ul>
+        </div>`).join("")}
+        ${comAlerta.length < c.itens.length ? `<p class="ajuda">✓ ${c.itens.length - comAlerta.length} ${c.itens.length - comAlerta.length === 1 ? "item sem apontamento" : "itens sem apontamentos"}.</p>` : ""}
+      </article>`;
+    }).join("");
+    acoes.hidden = conferencias.length === 0;
+    const erros = conferencias.reduce((s, c) => s + c.erros, 0);
+    const avisos = conferencias.reduce((s, c) => s + c.avisos, 0);
+    let t = conferencias.length
+      ? `${conferencias.length} ${conferencias.length === 1 ? "nota conferida" : "notas conferidas"}: ${erros} ${erros === 1 ? "erro" : "erros"} e ${avisos} ${avisos === 1 ? "ponto" : "pontos"} para conferir.`
+      : "";
+    if (falhas.length) t += `${t ? " " : ""}Não li: ${falhas.join(", ")}.`;
+    mensagem(t, !conferencias.length && falhas.length > 0);
+  }
+
+  $("#xml-arquivos").addEventListener("change", async (ev) => {
+    const arquivos = Array.from(ev.target.files || []);
+    if (!arquivos.length) return;
+    mensagem("Conferindo…");
+    try { await carregarBase(); } catch {
+      mensagem("Não foi possível carregar a tabela oficial. Abra o app com internet uma vez para guardar no aparelho.", true);
+      return;
+    }
+    conferencias = [];
+    const falhas = [];
+    for (const arq of arquivos.slice(0, 200)) {
+      try {
+        const nota = lerNfe(await arq.text());
+        if (!nota.ok) { falhas.push(arq.name); continue; }
+        conferencias.push(conferirNfe(nota, base));
+      } catch { falhas.push(arq.name); }
+    }
+    conferencias.sort((a, b) => b.erros - a.erros || b.avisos - a.avisos);
+    desenhar(falhas);
+    ev.target.value = "";
+  });
+
+  $("#xml-excel").addEventListener("click", () => {
+    if (!conferencias.length) return;
+    baixarArquivo(montarXlsx([abaConferencia(conferencias)]), `conferencia-nfe-${hojeIso()}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  });
+
+  function textoNota(c) {
+    const linhas = [`${tituloNota(c.nota)} — ${dataBr(c.nota.emissao)} — ${c.nota.emitente.nome}`];
+    for (const i of c.itens) for (const a of i.alertas) linhas.push(`${a.nivel === "erro" ? "✗" : "!"} Item ${i.n} (${i.descricao}): ${a.texto}`);
+    if (!c.erros && !c.avisos) linhas.push("✓ Tudo certo.");
+    return linhas.join("\n");
+  }
+
+  telas.xml = {
+    aoMostrar() { carregarBase().catch(() => {}); },
+    texto() {
+      if (!conferencias.length) return "";
+      return "Conferência de IBS/CBS nas notas fiscais\n\n" + conferencias.map(textoNota).join("\n\n") + "\n\n" + AVISO_TEXTO;
+    },
+    impressao() {
+      return `<h1>Conferência de IBS/CBS nas notas fiscais</h1>
+        ${conferencias.map((c) => `<div class="cartao-impressao">${esc(textoNota(c)).split("\n").map((l, k) => (k ? `<p>${l}</p>` : `<p><strong>${l}</strong></p>`)).join("")}</div>`).join("")}
         ${rodapeImpressao()}`;
     }
   };

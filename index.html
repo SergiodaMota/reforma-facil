@@ -41,6 +41,7 @@
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
         <a class="item-menu" href="#diagnostico"><span class="item-titulo">Diagnóstico do cliente</span><span class="item-desc">4 perguntas: o que muda para ele, com o artigo da lei</span></a>
+        <a class="item-menu" href="#xml"><span class="item-titulo">Conferir nota fiscal (XML)</span><span class="item-desc">Acha erro de IBS/CBS antes de virar problema</span></a>
         <a class="item-menu" href="#preco"><span class="item-titulo">Preço novo</span><span class="item-desc">Converte um preço para CBS e IBS</span></a>
         <a class="item-menu" href="#lista"><span class="item-titulo">Lista de preços</span><span class="item-desc">A tabela inteira do cliente de uma vez</span></a>
         <a class="item-menu" href="#estoque"><span class="item-titulo">Crédito do estoque</span><span class="item-desc">Crédito presumido com memória em PDF</span></a>
@@ -402,6 +403,7 @@
           <li>Preço novo e Lista de preços com CBS/IBS</li>
           <li>Crédito do estoque com memória de cálculo em PDF</li>
           <li>Achar o código (cClassTrib oficial, atualizado todo dia)</li>
+          <li>Conferir nota fiscal (XML) item por item</li>
           <li>Planilha completa da reforma em Excel, com um toque</li>
           <li>Copiar para Excel e enviar pelo WhatsApp</li>
           <li>Proposta de honorários da reforma pronta para enviar</li>
@@ -486,6 +488,24 @@
     </section>
 
     <!-- ===================== NCM com redução ===================== -->
+    <!-- ===================== Conferir nota fiscal (XML) ===================== -->
+    <section id="tela-xml" class="tela" data-titulo="Conferir nota fiscal" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Conferir nota fiscal (XML)</h1>
+      <p class="ajuda">Escolha um ou mais XML de NF-e ou NFC-e. O app confere CST, cClassTrib, alíquotas, contas e se o NCM tem redução na lei. Os arquivos não saem do aparelho.</p>
+      <label class="botao botao-primario botao-largo botao-arquivo" for="xml-arquivos">Escolher XML</label>
+      <input id="xml-arquivos" class="sr-only" type="file" accept=".xml,text/xml,application/xml" multiple>
+      <p class="mensagem" id="xml-mensagem" role="status" hidden></p>
+      <div id="xml-resultado" class="cartoes"></div>
+      <div class="acoes" data-acoes="xml" hidden>
+        <button type="button" class="botao" id="xml-excel">Excel</button>
+        <button type="button" class="botao" data-acao="copiar">Copiar</button>
+        <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+        <button type="button" class="botao" data-acao="pdf">PDF</button>
+      </div>
+      <footer class="rodape">Confere com a tabela oficial de cClassTrib e os Anexos da LC 214/2025. Erro: precisa corrigir. Conferir: veja as condições antes. <span data-versao-regras></span></footer>
+    </section>
+
     <!-- ===================== Diagnóstico do cliente ===================== -->
     <section id="tela-diagnostico" class="tela" data-titulo="Diagnóstico do cliente" hidden>
       <a class="voltar" href="#">← Voltar</a>
@@ -602,6 +622,7 @@
       <dl class="tabela-sobre">
         <dt>“Quanto vai ficar meu preço?”</dt><dd><a href="#preco">Preço novo</a>: converte o preço de hoje para CBS e IBS e compara com e sem redução.</dd>
         <dt>Tabela de preços do cliente</dt><dd><a href="#lista">Lista de preços</a>: a tabela inteira de uma vez.</dd>
+        <dt>“Essa nota saiu certa?”</dt><dd><a href="#xml">Conferir nota fiscal</a>: envie o XML e veja item por item o que está errado no IBS/CBS (CST, cClassTrib, alíquota, conta e redução do NCM).</dd>
         <dt>“O que muda para este cliente?”</dt><dd><a href="#diagnostico">Diagnóstico do cliente</a>: 4 perguntas e um relatório com o artigo da lei de cada ponto, pronto para enviar.</dd>
         <dt>“Esse NCM tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a>: anexos da lei com artigo, redução e cClassTrib.</dd>
         <dt>Achar o cClassTrib</dt><dd><a href="#codigo">Achar o código</a>: busca por “remédio”, “escola”, “aluguel”…</dd>

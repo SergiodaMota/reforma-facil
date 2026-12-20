@@ -806,3 +806,13 @@ mark { background: #111; color: #fff; padding: 0 2px; border-radius: 2px; }
 .num-diag { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--texto); color: var(--fundo); font-size: 0.85em; flex: none; }
 .cartao-diag .linha-botoes { display: flex; flex-wrap: wrap; }
 .cartao-diag .linha-botoes .botao { flex: 0 0 auto; width: auto; min-width: 0; min-height: 40px; padding: 8px 12px; font-size: 0.95rem; }
+
+/* Conferir nota fiscal (XML) */
+.botao-arquivo { display: flex; align-items: center; justify-content: center; cursor: pointer; margin-bottom: 12px; }
+.botao-arquivo:focus-within { outline: 3px solid var(--texto); outline-offset: 2px; }
+.item-xml { border-top: 1px solid var(--borda, #ddd); padding-top: 8px; margin-top: 8px; }
+.item-xml p { margin: 0 0 4px; }
+.item-xml ul { margin: 0; padding-left: 0; list-style: none; }
+.item-xml li { margin: 4px 0; padding-left: 1.4em; text-indent: -1.4em; }
+.alerta-erro { font-weight: 600; }
+.cartao-xml .cartao-codigo { font-size: 1.35rem; }
