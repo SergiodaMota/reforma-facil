@@ -99,3 +99,43 @@ test("vigia: aponta só o que mudou", () => {
   assert.deepEqual(compararLeituras({ a: 1 }, { a: 1 }), []);
   assert.deepEqual(compararLeituras({}, { a: 1 }), [{ nome: "a", antes: null, depois: 1 }]);
 });
+
+/* ---------------- Novidades oficiais ---------------- */
+import { lerFeed, filtrarReforma, juntar, lerData } from "../scripts/buscar-novidades.js";
+
+const RSS1 = `<rdf:RDF><item rdf:about="x"><title>Receita e Comitê Gestor prorrogam prazo da CBS</title>
+<link>https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/prazo-cbs</link>
+<description>Novo prazo &amp; regras</description><dc:subject>REFORMA TRIBUTÁRIA</dc:subject>
+<dc:date>2026/12/19 16:03:00 GMT-3</dc:date><dc:type>Notícia</dc:type></item>
+<item><title>Foto</title><link>https://www.gov.br/receitafederal/foto.png/view</link><dc:type>Image</dc:type></item>
+<item><title>Concurso</title><link>https://www.gov.br/receitafederal/pasta</link><dc:type>Folder</dc:type></item></rdf:RDF>`;
+
+const RSS2 = `<rss><channel><item><title>Carros voadores avançam</title><link>https://www12.senado.leg.br/a</link><pubDate>2026-12-18T20:27:34Z</pubDate></item>
+<item><title>Senado aprova regulamentação do IBS</title><link>https://www12.senado.leg.br/b</link><description><![CDATA[Texto <b>sobre</b> o Comitê Gestor]]></description><pubDate>2026-12-17T10:00:00Z</pubDate></item></channel></rss>`;
+
+test("novidades: lê RSS 1.0 do gov.br e ignora pastas e imagens", () => {
+  const itens = lerFeed(RSS1, "Receita Federal");
+  assert.equal(itens.length, 1);
+  assert.equal(itens[0].data, "2026-12-19");
+  assert.equal(lerData("2026-12-18T20:27:34Z"), "2026-12-18");
+});
+
+test("novidades: filtra só a reforma e marca adiamentos", () => {
+  const r = filtrarReforma([...lerFeed(RSS1, "Receita Federal"), ...lerFeed(RSS2, "Senado")]);
+  assert.deepEqual(r.map((n) => n.titulo), ["Receita e Comitê Gestor prorrogam prazo da CBS", "Senado aprova regulamentação do IBS"]);
+  assert.equal(r[0].importante, true);
+  assert.equal(r[1].importante, false);
+  assert.equal("resumo" in r[0], false);
+});
+
+test("novidades: junta sem repetir link nem título e ordena por data", () => {
+  const a = [{ titulo: "Velha", link: "https://x/1", data: "2026-12-01", fonte: "R" }];
+  const b = [
+    { titulo: "Nova", link: "https://x/2", data: "2026-12-10", fonte: "R" },
+    { titulo: "NOVA", link: "https://y/2", data: "2026-12-10", fonte: "F" },
+    { titulo: "Velha", link: "https://x/1", data: "2026-12-01", fonte: "R" }
+  ];
+  const r = juntar(a, b, new Date("2026-12-20T12:00:00Z"));
+  assert.deepEqual(r.map((n) => n.titulo), ["Nova", "Velha"]);
+  assert.deepEqual(juntar([{ titulo: "Antiga", link: "https://z", data: "2020-01-01", fonte: "R" }], [], new Date("2026-12-20T12:00:00Z")), []);
+});

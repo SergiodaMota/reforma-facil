@@ -811,6 +811,73 @@ if (zapCompleto) {
   a.hidden = false;
 }
 
+/* ---------- Tela inicial: prazos, novidades e links ---------- */
+
+function dataBr(iso) {
+  const [a, m, d] = String(iso).split("-");
+  return d && m && a ? `${d}/${m}/${a}` : "";
+}
+
+function diasAte(iso, hoje = new Date()) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const alvo = new Date(a, m - 1, d);
+  const base = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  return Math.round((alvo - base) / 864e5);
+}
+
+function mostrarPrazos() {
+  const proximos = (CONFIG.prazos || [])
+    .map((p) => ({ ...p, dias: diasAte(p.data) }))
+    .filter((p) => p.dias >= 0)
+    .sort((a, b) => a.dias - b.dias)
+    .slice(0, 3);
+  $("#bloco-prazos").hidden = proximos.length === 0;
+  $("#inicio-prazos").innerHTML = proximos.map((p) => {
+    const falta = p.dias === 0 ? "hoje" : p.dias === 1 ? "amanhã" : `faltam ${p.dias.toLocaleString("pt-BR")} dias`;
+    return `<li><span class="quando">${esc(dataBr(p.data))}<small>${esc(falta)}</small></span><span>${esc(p.texto)}</span></li>`;
+  }).join("");
+}
+
+function novidadeHtml(n) {
+  return `<li>
+    <a href="${esc(n.link)}" target="_blank" rel="noopener">${n.importante ? '<span class="selo-atencao">Atenção</span>' : ""}${esc(n.titulo)}</a>
+    <span class="meta">${esc(dataBr(n.data))} · ${esc(n.fonte)}</span>
+  </li>`;
+}
+
+async function mostrarNovidades() {
+  try {
+    const r = await fetch("data/novidades.json");
+    if (r.ok) {
+      const itens = ((await r.json()).itens || []).filter((n) => /^https:\/\//.test(n.link));
+      if (itens.length) {
+        $("#inicio-novidades").innerHTML = itens.slice(0, 5).map(novidadeHtml).join("");
+        $("#inicio-novidades-mais").innerHTML = itens.slice(5).map(novidadeHtml).join("");
+        $("#inicio-mais").hidden = itens.length <= 5;
+        $("#bloco-novidades").hidden = false;
+      }
+    }
+  } catch { /* sem internet e sem cópia guardada: o bloco fica escondido */ }
+  try {
+    const r = await fetch("data/status.json");
+    if (r.ok) {
+      const st = await r.json();
+      if (st.conferidoEm) $("#inicio-conferido").textContent = `Dados oficiais conferidos automaticamente em ${dataBr(st.conferidoEm)}.`;
+    }
+  } catch { /* opcional */ }
+}
+
+function mostrarLinks() {
+  $("#inicio-links").innerHTML = (CONFIG.links || [])
+    .filter((l) => /^https:\/\//.test(l.url))
+    .map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.nome)}</a></li>`)
+    .join("");
+}
+
+mostrarPrazos();
+mostrarLinks();
+mostrarNovidades();
+
 $$("[data-versao-regras]").forEach((el) => {
   el.textContent = `Regras de ${CONFIG.versaoRegras} — confira antes de usar.`;
 });

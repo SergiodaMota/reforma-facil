@@ -155,6 +155,53 @@ a { color: var(--destaque); }
 .tabela-estoque.tabela-precos tbody tr { cursor: default; }
 .tabela-precos .variacao { display: block; font-size: 0.8rem; color: var(--texto-suave); }
 
+.bloco { margin-top: 32px; }
+.bloco h2 { font-size: 1.25rem; margin: 0 0 10px; }
+details.bloco summary { list-style: none; }
+details.bloco summary::-webkit-details-marker { display: none; }
+details.bloco summary h2 { display: inline; margin: 0; }
+details.bloco summary h2::after { content: " ▾"; color: var(--destaque); }
+details.bloco[open] summary h2::after { content: " ▴"; }
+
+.lista-prazos, .lista-novidades, .lista-links { list-style: none; margin: 0; padding: 0; }
+.lista-prazos li {
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borda);
+  font-size: 1rem;
+}
+.lista-prazos .quando { font-weight: 800; color: var(--destaque); line-height: 1.2; }
+.lista-prazos .quando small { display: block; font-weight: 600; font-size: 0.8rem; color: var(--texto-suave); }
+
+.lista-novidades li { padding: 10px 0; border-bottom: 1px solid var(--borda); font-size: 1rem; }
+.lista-novidades a { display: block; font-weight: 600; text-decoration: none; padding: 4px 0; }
+.lista-novidades a:hover, .lista-novidades a:focus-visible { text-decoration: underline; }
+.lista-novidades .meta { font-size: 0.85rem; color: var(--texto-suave); }
+.selo-atencao {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--alerta-fundo);
+  color: var(--alerta-texto);
+  border: 1px solid var(--alerta-borda);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lista-links li { border-bottom: 1px solid var(--borda); }
+.lista-links a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+.lista-links a::after { content: "↗"; margin-left: auto; padding-left: 8px; }
+
 .menu {
   display: flex;
   flex-direction: column;

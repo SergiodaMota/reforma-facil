@@ -1,14 +1,17 @@
-# Robô diário do Reforma Fácil (grátis em repositório público).
-# 1. Baixa a tabela cClassTrib da Calculadora de Tributos da Receita e,
-#    se mudou, publica sozinho (os celulares pegam na próxima abertura).
-# 2. Vigia as alíquotas da Receita: se algum número mudar, abre um aviso
-#    (Issue) — o GitHub manda e-mail. O config.js NÃO muda sozinho.
+# Robô do Reforma Fácil (grátis em repositório público). Sem IA.
+# - A cada hora: lê as notícias oficiais da reforma (Receita, Fazenda, Senado).
+# - Uma vez por dia (06:xx de Brasília):
+#   1. baixa a tabela cClassTrib da Calculadora de Tributos da Receita;
+#   2. vigia as alíquotas da Receita e, se mudarem, abre um aviso (Issue) —
+#      o GitHub manda e-mail. O config.js NÃO muda sozinho;
+#   3. grava a data da conferência (aparece no rodapé do app).
+# Se algo mudou, publica sozinho; os celulares pegam na próxima abertura.
 name: Atualizar tabela e vigiar alíquotas
 
 on:
   schedule:
-    - cron: "17 9 * * *"   # todo dia às 06:17 (horário de Brasília)
-  workflow_dispatch:        # botão "Run workflow" para rodar na hora
+    - cron: "17 * * * *"    # a cada hora, no minuto 17
+  workflow_dispatch:         # botão "Run workflow" para rodar tudo na hora
 
 permissions:
   contents: write
@@ -30,10 +33,24 @@ jobs:
         with:
           node-version: 22
 
+      - name: Decidir se é a rodada diária
+        id: rodada
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" || "$(date -u +%H)" == "09" ]]; then
+            echo "diaria=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "diaria=nao" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Notícias oficiais da reforma
+        run: node scripts/buscar-novidades.js || echo "Fontes de notícias fora do ar agora; tenta de novo na próxima hora."
+
       - name: Testes antes
+        if: steps.rodada.outputs.diaria == 'sim'
         run: node --test
 
       - name: Baixar tabela cClassTrib da Receita
+        if: steps.rodada.outputs.diaria == 'sim'
         run: |
           DATA=$(date -u +%F)
           if [[ "$DATA" < "2027-01-01" ]]; then DATA=2027-01-01; fi
@@ -44,7 +61,13 @@ jobs:
           done
 
       - name: Vigiar alíquotas da Receita
+        if: steps.rodada.outputs.diaria == 'sim'
         run: node scripts/vigiar-aliquotas.js --aviso "$RUNNER_TEMP/aviso.md"
+
+      - name: Registrar data da conferência
+        if: steps.rodada.outputs.diaria == 'sim'
+        run: |
+          printf '{\n "observacao": "Atualizado pelo robô diário (.github/workflows/atualizar.yml) — não edite.",\n "conferidoEm": "%s"\n}\n' "$(TZ=America/Sao_Paulo date +%F)" > data/status.json
 
       - name: Testes depois
         run: node --test
@@ -55,12 +78,12 @@ jobs:
         run: |
           git add data/
           if git diff --cached --quiet; then
-            echo "Nada mudou hoje."
+            echo "Nada mudou."
             exit 0
           fi
           git config user.name "robo-reforma-facil"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Atualização automática dos dados da Receita ($(date -u +%d/%m/%Y))"
+          git commit -m "Atualização automática dos dados oficiais ($(TZ=America/Sao_Paulo date +%d/%m/%Y))"
           git push
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "O Pages vai publicar no próximo ciclo."
 
