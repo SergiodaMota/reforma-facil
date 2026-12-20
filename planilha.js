@@ -89,11 +89,11 @@ export function nomeColuna(i) {
 }
 
 // Estilos: 0 normal · 1 título · 2 cabeçalho · 3 percentual · 4 link · 5 texto quebrando linha
-const ESTILO = { normal: 0, titulo: 1, cabecalho: 2, percentual: 3, link: 4, quebra: 5 };
+const ESTILO = { normal: 0, titulo: 1, cabecalho: 2, percentual: 3, link: 4, quebra: 5, moeda: 6 };
 
 const ESTILOS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="1"><numFmt numFmtId="164" formatCode="0.00%"/></numFmts>
+<numFmts count="2"><numFmt numFmtId="164" formatCode="0.00%"/><numFmt numFmtId="165" formatCode="&quot;R$&quot; #,##0.00"/></numFmts>
 <fonts count="4">
 <font><sz val="11"/><name val="Calibri"/></font>
 <font><b/><sz val="14"/><color rgb="FF111111"/><name val="Calibri"/></font>
@@ -104,13 +104,14 @@ const ESTILOS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fill><patternFill patternType="solid"><fgColor rgb="FF111111"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6">
+<cellXfs count="7">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top"/></xf>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -304,4 +305,24 @@ export function montarAbasReforma({ config, codigos = null, novidades = null, vi
     { nome: "Códigos cClassTrib", linhas: abaCodigos, larguras: [7, 11, 70, 22, 10, 10, 40], linhaCabecalho: 0, quebrar: [2, 6] },
     { nome: "Links oficiais", linhas: abaLinks, larguras: [50, 90], linhaCabecalho: 0 },
   ];
+}
+
+// Histórico do Preço novo → uma aba de planilha (valores numéricos, prontos para somar e filtrar).
+export function montarAbaHistorico(historico, nomesRegime = { real: "Lucro Real", presumido: "Presumido" }) {
+  const p2 = (n) => String(n).padStart(2, "0");
+  const data = (ms) => { const d = new Date(ms); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  const linhas = [["Data", "Produto/serviço", "Regime", "Redução", "Preço atual", "Preço novo", "Diferença"]];
+  for (const e of Array.isArray(historico) ? historico : []) {
+    if (!e || !(e.precoAtual > 0)) continue;
+    linhas.push([
+      Number.isFinite(e.em) ? data(e.em) : "",
+      e.item || "",
+      nomesRegime[e.regime] || "",
+      e.descReducao || "Nenhuma",
+      { v: e.precoAtual, estilo: "moeda" },
+      { v: e.precoNovo, estilo: "moeda" },
+      { v: e.precoNovo / e.precoAtual - 1, estilo: "percentual" },
+    ]);
+  }
+  return { nome: "Histórico de preços", linhas, larguras: [12, 36, 14, 34, 14, 14, 12], linhaCabecalho: 0 };
 }

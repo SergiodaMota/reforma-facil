@@ -92,12 +92,29 @@
           <summary>Ver mais notícias</summary>
           <ul class="lista-novidades" id="inicio-novidades-mais"></ul>
         </details>
+        <div id="resumo-semana" hidden>
+          <p class="ajuda" id="resumo-semana-info"></p>
+          <div class="linha-botoes">
+            <button type="button" class="botao" id="resumo-copiar">Copiar resumo</button>
+            <a class="botao" id="resumo-whatsapp" href="#" target="_blank" rel="noopener">Resumo no WhatsApp</a>
+          </div>
+        </div>
       </section>
 
       <section class="bloco" id="bloco-indicar" aria-labelledby="titulo-indicar">
         <h2 id="titulo-indicar">Conhece outro contador?</h2>
         <a class="botao botao-largo" id="inicio-indicar" href="#" target="_blank" rel="noopener">Indicar o app pelo WhatsApp</a>
       </section>
+
+      <details class="bloco mais-opcoes" id="bloco-mensagens">
+        <summary><h2>Mensagens prontas para clientes</h2></summary>
+        <p class="ajuda">Textos curtos para mandar no WhatsApp. A assinatura usa o nome salvo na Proposta de honorários.</p>
+        <div class="campo campo-compacto">
+          <label for="mensagens-cliente">Nome do cliente <span class="rotulo-extra">(opcional)</span></label>
+          <input id="mensagens-cliente" type="text" autocomplete="off" maxlength="60">
+        </div>
+        <div id="lista-mensagens"></div>
+      </details>
 
       <details class="bloco mais-opcoes" id="bloco-glossario">
         <summary><h2>O que significa cada termo</h2></summary>
@@ -206,6 +223,7 @@
         <h2 id="titulo-historico">Últimos cálculos</h2>
         <p class="ajuda">Toque para abrir de novo. Fica guardado só neste aparelho.</p>
         <ul class="lista-historico" id="preco-historico"></ul>
+        <button type="button" class="botao botao-largo" id="preco-historico-excel">Baixar histórico em Excel</button>
         <button type="button" class="botao botao-largo" id="preco-historico-limpar">Limpar histórico</button>
       </section>
 

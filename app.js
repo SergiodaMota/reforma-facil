@@ -7,10 +7,11 @@ import {
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
   lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs, marcarNovidades,
   avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes,
-  SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup
+  SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup,
+  MENSAGENS_CLIENTES, montarMensagem, resumoNovidades
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
-import { montarAbasReforma, montarXlsx } from "./planilha.js";
+import { montarAbasReforma, montarXlsx, montarAbaHistorico } from "./planilha.js";
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
@@ -350,6 +351,11 @@ function controleReducao(raiz, aoMudar) {
     atualizar();
     clearTimeout(espera);
     $("#preco-novo").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("#preco-historico-excel").addEventListener("click", () => {
+    if (!historico.length) return;
+    baixarArquivo(montarXlsx([montarAbaHistorico(historico, NOMES_REGIME)]), `historico-precos-${hojeIso()}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   });
   $("#preco-historico-limpar").addEventListener("click", () => {
     historico = [];
@@ -1383,6 +1389,13 @@ async function mostrarNovidades() {
         $("#inicio-novidades-mais").innerHTML = itens.slice(5).map(novidadeHtml).join("");
         $("#inicio-mais").hidden = itens.length <= 5;
         $("#bloco-novidades").hidden = false;
+        const resumo = resumoNovidades(validos, hojeIso(), 7);
+        if (resumo.qtd) {
+          $("#resumo-semana-info").textContent = `Resumo da semana pronto para mandar aos clientes (${resumo.qtd} ${resumo.qtd === 1 ? "notícia oficial" : "notícias oficiais"}${resumo.qtd > 8 ? "; vão as 8 mais recentes" : ""}).`;
+          $("#resumo-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(resumo.texto);
+          $("#resumo-copiar").onclick = (e) => copiarComFeedback(e.currentTarget, resumo.texto);
+          $("#resumo-semana").hidden = false;
+        }
       }
     }
   } catch { /* sem internet e sem cópia guardada: o bloco fica escondido */ }
@@ -1590,6 +1603,35 @@ function textoChecklist(marcados, cliente) {
     aviso.textContent = "Dados restaurados. Recarregando…";
     setTimeout(() => location.reload(), 800);
   });
+})();
+
+// Mensagens prontas para clientes
+(function mensagensProntas() {
+  const inCliente = $("#mensagens-cliente");
+  const lista = $("#lista-mensagens");
+  const assinatura = () => {
+    const prop = armazenamento.ler("reformaFacil.proposta.v1");
+    return (prop && typeof prop.escritorio === "string" && prop.escritorio.trim()) || ESCRITORIO.nome || "";
+  };
+  const textos = () => MENSAGENS_CLIENTES.map((m) => montarMensagem(m, { cliente: inCliente.value, assinatura: assinatura() }));
+  function desenhar() {
+    const t = textos();
+    lista.innerHTML = MENSAGENS_CLIENTES.map((m, i) => `<article class="cartao-mensagem">
+      <h3>${esc(m.titulo)}</h3>
+      <p class="previa-mensagem">${esc(t[i])}</p>
+      <div class="linha-botoes">
+        <button type="button" class="botao" data-msg-copiar="${i}">Copiar</button>
+        <a class="botao" href="https://wa.me/?text=${encodeURIComponent(t[i])}" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </article>`).join("");
+  }
+  inCliente.addEventListener("input", desenhar);
+  $("#bloco-mensagens").addEventListener("toggle", desenhar);
+  lista.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-msg-copiar]");
+    if (b) copiarComFeedback(b, textos()[Number(b.dataset.msgCopiar)]);
+  });
+  desenhar();
 })();
 
 // Glossário: termos da reforma em linguagem simples, para copiar ao cliente.

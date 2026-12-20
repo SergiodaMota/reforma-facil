@@ -5,7 +5,7 @@ import {
   formatarMoedaComSinal, formatarPercentualComSinal,
   calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
   normalizarTexto, buscarCodigos, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades, avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes, montarProposta, montarBackup, lerBackup
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades, avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes, montarProposta, montarBackup, lerBackup, MENSAGENS_CLIENTES, montarMensagem, resumoNovidades
 } from "../calculos.js";
 import { CONFIG } from "../config.js";
 
@@ -396,4 +396,38 @@ test("cópia de segurança: só dados do app e nunca a chave privada", () => {
   assert.deepEqual(lerBackup(malicioso).itens, {});
   assert.equal(lerBackup("não é json").ok, false);
   assert.equal(lerBackup('{"app":"outro"}').ok, false);
+});
+
+test("mensagens prontas: saudação com e sem nome, assinatura", () => {
+  const m = MENSAGENS_CLIENTES[1];
+  const a = montarMensagem(m, { cliente: " Padaria Sol ", assinatura: "Contabilidade Exemplo" });
+  assert.ok(a.startsWith("Olá, Padaria Sol! Precisamos do inventário"));
+  assert.ok(a.endsWith("\n\nContabilidade Exemplo"));
+  const b = montarMensagem(m);
+  assert.ok(b.startsWith("Olá! "));
+  assert.ok(!b.includes("{"));
+  for (const x of MENSAGENS_CLIENTES) assert.ok(x.texto.includes("{ola}") && x.texto.includes("{assinatura}"), x.titulo);
+});
+
+test("resumo das novidades da semana", () => {
+  const itens = [
+    { titulo: "A", link: "https://a.gov.br", data: "2026-12-19", fonte: "Fazenda" },
+    { titulo: "B", link: "https://b.gov.br", data: "2026-12-14", fonte: "Receita" },
+    { titulo: "C", link: "https://c.gov.br", data: "2026-12-13", fonte: "Senado" },
+    { titulo: "D", link: "javascript:x", data: "2026-12-18", fonte: "?" },
+  ];
+  const r = resumoNovidades(itens, "2026-12-20", 7);
+  assert.equal(r.qtd, 2);
+  assert.match(r.texto, /^Novidades oficiais da Reforma Tributária \(14\/12 a 20\/12\)/);
+  assert.match(r.texto, /• A \(Fazenda, 19\/12\)\n  https:\/\/a\.gov\.br/);
+  assert.doesNotMatch(r.texto, /• C|javascript/);
+  assert.deepEqual(resumoNovidades([], "2026-12-20"), { qtd: 0, texto: "" });
+});
+
+test("resumo das novidades: limita o tamanho da mensagem", () => {
+  const itens = Array.from({ length: 11 }, (_, i) => ({ titulo: "N" + i, link: "https://x.gov.br/" + i, data: "2026-12-19", fonte: "Receita" }));
+  const r = resumoNovidades(itens, "2026-12-20", 7, 8);
+  assert.equal(r.qtd, 11);
+  assert.equal((r.texto.match(/^• /gm) || []).length, 8);
+  assert.match(r.texto, /… e mais 3 notícias da semana\.$/);
 });

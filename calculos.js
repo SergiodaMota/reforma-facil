@@ -350,6 +350,55 @@ function trechosDaPalavra(p) {
   return s ? [p, ...s] : [p];
 }
 
+// Mensagens prontas para clientes. {ola} vira "Olá, Fulano!" e {assinatura}, o nome do escritório.
+export const MENSAGENS_CLIENTES = [
+  {
+    titulo: "Aviso geral da reforma",
+    texto: "{ola} A Reforma Tributária está chegando na prática. Pelo calendário atual, em 2027 começa a CBS, no lugar do PIS e da Cofins, e de 2029 a 2033 o IBS substitui aos poucos o ICMS e o ISS. Isso muda preços, notas fiscais e cadastros. Vamos revisar juntos o que muda para a sua empresa.{assinatura}",
+  },
+  {
+    titulo: "Pedido do inventário de 31/12/2026",
+    texto: "{ola} Precisamos do inventário do estoque na posição de 31/12/2026, com descrição, NCM, quantidade e valor de compra de cada item. Ele é a base do crédito do estoque na transição da Reforma Tributária. Pode nos enviar logo no início de janeiro?{assinatura}",
+  },
+  {
+    titulo: "Pedido da lista de produtos e serviços",
+    texto: "{ola} Para classificar seus produtos e serviços na Reforma Tributária (o código cClassTrib que vai na nota fiscal), precisamos da lista com descrição, NCM ou código do serviço e preço de venda atual. Pode ser a planilha do seu sistema.{assinatura}",
+  },
+  {
+    titulo: "Sistema de notas (ERP)",
+    texto: "{ola} Confirme com o fornecedor do seu sistema de notas fiscais se ele já está preparado para os campos de CBS e IBS. Se puder, nos envie o nome do sistema e o contato do suporte, que nós conversamos com eles.{assinatura}",
+  },
+  {
+    titulo: "Revisão de preços",
+    texto: "{ola} Com a CBS e o IBS, o imposto passa a ser calculado por fora do preço. Vale revisar sua tabela de preços antes de 2027 para não perder margem. Podemos fazer essa simulação com você.{assinatura}",
+  },
+];
+
+export function montarMensagem(modelo, { cliente = "", assinatura = "" } = {}) {
+  const nome = String(cliente).trim();
+  const assin = String(assinatura).trim();
+  return modelo.texto
+    .replace("{ola}", nome ? `Olá, ${nome}!` : "Olá!")
+    .replace("{assinatura}", assin ? `\n\n${assin}` : "");
+}
+
+// Resumo das novidades oficiais dos últimos `dias` (datas AAAA-MM-DD).
+export function resumoNovidades(itens, hojeIso, dias = 7, limite = 8) {
+  const [a, m, d] = hojeIso.split("-").map(Number);
+  const desde = new Date(Date.UTC(a, m - 1, d - dias + 1)).toISOString().slice(0, 10);
+  const br = (iso) => iso.split("-").reverse().slice(0, 2).join("/");
+  const lista = (Array.isArray(itens) ? itens : [])
+    .filter((n) => n && n.data >= desde && n.data <= hojeIso && /^https:\/\//.test(n.link || ""));
+  if (!lista.length) return { qtd: 0, texto: "" };
+  const linhas = [
+    `Novidades oficiais da Reforma Tributária (${br(desde)} a ${br(hojeIso)})`,
+    "",
+    ...lista.slice(0, limite).flatMap((n) => [`• ${n.titulo} (${n.fonte}, ${br(n.data)})`, `  ${n.link}`]),
+  ];
+  if (lista.length > limite) linhas.push("", `… e mais ${lista.length - limite} ${lista.length - limite === 1 ? "notícia" : "notícias"} da semana.`);
+  return { qtd: lista.length, texto: linhas.join("\n") };
+}
+
 // Proposta de honorários: serviços sugeridos (o contador marca os que vai oferecer).
 export const SERVICOS_PROPOSTA = [
   "Diagnóstico do impacto da Reforma Tributária no negócio",

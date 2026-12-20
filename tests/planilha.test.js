@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { crc32, montarZip, nomeColuna, montarXlsx, montarAbasReforma } from "../planilha.js";
+import { crc32, montarZip, nomeColuna, montarXlsx, montarAbasReforma, montarAbaHistorico } from "../planilha.js";
 import { CONFIG } from "../config.js";
 
 const texto = (s) => new TextEncoder().encode(s);
@@ -85,4 +85,21 @@ test("planilha funciona mesmo sem internet (sem os arquivos de dados)", () => {
   const abas = montarAbasReforma({ config: CONFIG, hojeIso: "2026-12-20" });
   assert.equal(abas.length, 6);
   assert.ok(montarXlsx(abas).length > 1000);
+});
+
+test("aba do histórico de preços: números em moeda e percentual", () => {
+  const aba = montarAbaHistorico([
+    { em: new Date(2026, 11, 20, 10).getTime(), item: "Consulta", regime: "real", descReducao: "Redução de 60%", precoAtual: 200, precoNovo: 189.12 },
+    { em: new Date(2026, 11, 19, 10).getTime(), item: "", regime: "presumido", precoAtual: 50, precoNovo: 52 },
+    { precoAtual: 0, precoNovo: 0 },
+  ]);
+  assert.equal(aba.linhas.length, 3);
+  assert.deepEqual(aba.linhas[1].slice(0, 4), ["20/12/2026", "Consulta", "Lucro Real", "Redução de 60%"]);
+  assert.deepEqual(aba.linhas[1][4], { v: 200, estilo: "moeda" });
+  assert.equal(aba.linhas[2][3], "Nenhuma");
+  assert.ok(Math.abs(aba.linhas[2][6].v - 0.04) < 1e-12);
+  const bytes = montarXlsx([aba]);
+  const texto = new TextDecoder().decode(bytes);
+  assert.match(texto, /formatCode="&quot;R\$&quot; #,##0\.00"/);
+  assert.match(texto, /<c r="E2" s="6"><v>200<\/v><\/c>/);
 });
