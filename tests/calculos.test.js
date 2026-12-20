@@ -475,3 +475,25 @@ test("diagnóstico: Lucro Presumido com estoque usa o art. 381, I e o prazo do c
   assert.equal(est.ferramenta.hash, "#estoque");
   assert.match(textoDiagnostico("Contabilidade Exemplo", p), /^Diagnóstico da Reforma Tributária — Contabilidade Exemplo/);
 });
+
+test("carteira: junta diagnóstico e checklist e lista pendências", async () => {
+  const { lerCarteira, resumoCarteira } = await import("../calculos.js");
+  const { abaCarteira } = await import("../planilha.js");
+  const carteira = lerCarteira({ clientes: {
+    "Loja Exemplo": { regime: "simples", atividade: "comercio", vende: "empresas", estoque: false },
+    "Indústria Exemplo": { regime: "presumido", atividade: "industria", vende: "ambos", estoque: true },
+    "": { regime: "mei" },
+  } });
+  assert.equal(Object.keys(carteira.clientes).length, 2);
+  const checklist = { atual: "", clientes: { "Loja Exemplo": [true, true, true], "Só Checklist": Array(8).fill(true) } };
+  const linhas = resumoCarteira(carteira, checklist, 8, CONFIG);
+  assert.deepEqual(linhas.map((l) => l.nome), ["Indústria Exemplo", "Loja Exemplo", "Só Checklist"]);
+  const loja = linhas.find((l) => l.nome === "Loja Exemplo");
+  assert.equal(loja.feitos, 3);
+  assert.ok(loja.pendencias.includes("Decidir: IBS/CBS por fora do Simples"));
+  assert.match(linhas[0].pendencias.join(" "), /Crédito do estoque/);
+  const so = linhas.find((l) => l.nome === "Só Checklist");
+  assert.deepEqual(so.pendencias, ["Fazer o diagnóstico"]);
+  assert.equal(abaCarteira(linhas).linhas.length, 4);
+  assert.deepEqual(lerCarteira(null), { clientes: {} });
+});

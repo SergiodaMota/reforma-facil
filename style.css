@@ -833,3 +833,11 @@ mark { background: #111; color: #fff; padding: 0 2px; border-radius: 2px; }
 .trecho-entrou::before { content: "Entrou:"; font-weight: 700; margin-right: 0.4em; }
 .trecho-saiu mark, .trecho-entrou mark { background: var(--texto); color: var(--fundo); padding: 0 2px; }
 #inicio-lei-mudou a { color: inherit; font-weight: 700; }
+
+/* Carteira de clientes */
+.cartao-cliente .cartao-codigo { font-size: 1.2rem; }
+.progresso-cliente { height: 8px; border: 1px solid var(--texto); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+.progresso-cliente span { display: block; height: 100%; background: var(--texto); }
+.pendencias { margin: 6px 0 10px; padding-left: 1.2em; }
+.obs-cliente { width: 100%; margin-bottom: 10px; }
+.cartao-cliente .linha-botoes { grid-template-columns: 1fr 1fr; }

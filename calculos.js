@@ -983,3 +983,49 @@ export function classificarLote(linhas, anexos, tabela = [], limite = 5000) {
   }
   return { itens, resumo };
 }
+
+// ===================================================================
+// Carteira de clientes (dados só no aparelho)
+// ===================================================================
+export function lerCarteira(salvo) {
+  const clientes = {};
+  if (salvo && typeof salvo === "object" && salvo.clientes && typeof salvo.clientes === "object") {
+    for (const [nome, c] of Object.entries(salvo.clientes)) {
+      if (nome && c && typeof c === "object") clientes[nome] = { ...c };
+    }
+  }
+  return { clientes };
+}
+
+const NOMES_REGIME = { mei: "MEI", simples: "Simples Nacional", presumido: "Lucro Presumido", real: "Lucro Real", rural: "Produtor rural" };
+
+/** Linhas da carteira: junta clientes do diagnóstico e do checklist, com as pendências. */
+export function resumoCarteira(carteira, checklist, totalChecklist, cfg = {}) {
+  const nomes = new Set([...Object.keys(carteira.clientes || {}), ...Object.keys((checklist && checklist.clientes) || {})].filter(Boolean));
+  const linhas = [...nomes].map((nome) => {
+    const c = (carteira.clientes || {})[nome] || {};
+    const marcados = ((checklist && checklist.clientes) || {})[nome] || [];
+    const feitos = marcados.slice(0, totalChecklist).filter(Boolean).length;
+    const diagnostico = Boolean(c.regime && c.atividade && c.vende && c.estoque !== undefined && c.estoque !== null);
+    const pendencias = [];
+    if (!diagnostico) pendencias.push("Fazer o diagnóstico");
+    if (feitos < totalChecklist) pendencias.push(`Checklist: faltam ${totalChecklist - feitos} de ${totalChecklist}`);
+    if (diagnostico && c.estoque && (c.regime === "presumido" || c.regime === "real")) {
+      pendencias.push(`Crédito do estoque: inventário de ${cfg.dataBaseEstoque || "31/12/2026"}${cfg.prazoCreditoEstoque ? `, prazo ${cfg.prazoCreditoEstoque}` : ""}`);
+    }
+    if (diagnostico && c.regime === "simples" && (c.vende === "empresas" || c.vende === "ambos")) {
+      pendencias.push("Decidir: IBS/CBS por fora do Simples");
+    }
+    return {
+      nome,
+      regime: NOMES_REGIME[c.regime] || "",
+      diagnostico,
+      feitos,
+      total: totalChecklist,
+      obs: typeof c.obs === "string" ? c.obs : "",
+      pendencias,
+      atualizadoEm: c.atualizadoEm || "",
+    };
+  });
+  return linhas.sort((a, b) => b.pendencias.length - a.pendencias.length || a.nome.localeCompare(b.nome, "pt-BR"));
+}

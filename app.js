@@ -10,11 +10,12 @@ import {
   SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup,
   MENSAGENS_CLIENTES, montarMensagem, resumoNovidades,
   buscarNaLei, trechoDaLei, termosDaLei, buscarNosAnexos, cclasstribDoAnexo,
-  OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico, classificarLote
+  OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico, classificarLote,
+  lerCarteira, resumoCarteira
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { lerNfe, conferirNfe, abaConferencia } from "./nfe.js";
-import { montarAbasReforma, montarXlsx, montarAbaHistorico, lerXlsx, lerTextoTabela, abaLoteNcm } from "./planilha.js";
+import { montarAbasReforma, montarXlsx, montarAbaHistorico, lerXlsx, lerTextoTabela, abaLoteNcm, abaCarteira } from "./planilha.js";
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
@@ -94,7 +95,7 @@ const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
 const CHAVE_LICENCA = "reformaFacil.licenca.v1";
 const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
 const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
-const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm", "xml"]; // só abrem com o plano
+const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm", "xml", "clientes"]; // só abrem com o plano
 
 function hojeIso() {
   const d = new Date();
@@ -253,6 +254,9 @@ window.addEventListener("hashchange", mostrarTela);
 let reducaoPendente = null;
 // Artigo da lei a abrir quando a tela "Consultar a lei" aparecer (vindo de outra tela).
 let leiPendente = null;
+let clientePendente = null;   // nome vindo da Carteira para o Diagnóstico
+let abrirChecklistDe = null;  // preenchida pelo checklist da tela inicial
+const CHAVE_CARTEIRA = "reformaFacil.carteira.v1";
 let leiAbrirMudancas = false;
 
 function controleReducao(raiz, aoMudar) {
@@ -1559,6 +1563,23 @@ function controleReducao(raiz, aoMudar) {
 
   function cliente() { return $("#diag-cliente").value.trim(); }
 
+  function marcarChips() {
+    $$("[data-diag]").forEach((grupo) => {
+      const campo = grupo.dataset.diag;
+      $$("[data-valor]", grupo).forEach((b) => b.setAttribute("aria-pressed", String(opcoes[campo][Number(b.dataset.valor)][0] === resp[campo])));
+    });
+  }
+  function salvarNaCarteira() {
+    const nome = cliente();
+    const completo = ["regime", "atividade", "vende", "estoque"].every((c) => resp[c] !== null);
+    $("#diag-salvo").hidden = !(nome && completo);
+    if (!nome || !completo) return;
+    const cart = lerCarteira(armazenamento.ler(CHAVE_CARTEIRA));
+    cart.clientes[nome] = { ...(cart.clientes[nome] || {}), ...resp, atualizadoEm: hojeIso() };
+    armazenamento.gravar(CHAVE_CARTEIRA, cart);
+    $("#diag-salvo").innerHTML = `Guardado na <a href="#clientes">carteira de clientes</a>.`;
+  }
+
   function montar() {
     $("#diag-campo-receita").hidden = resp.regime !== "rural";
     const faltam = ["regime", "atividade", "vende", "estoque"].filter((c) => resp[c] === null).length;
@@ -1570,6 +1591,7 @@ function controleReducao(raiz, aoMudar) {
       return;
     }
     pontos = diagnosticarCliente(resp, CONFIG);
+    salvarNaCarteira();
     $("#diag-mensagem").textContent = `${pontos.length} pontos para ${cliente() || "este cliente"}:`;
     caixa.innerHTML = pontos.map((p, i) => `<article class="cartao cartao-diag">
       <p class="cartao-codigo"><span class="num-diag">${i + 1}</span> ${esc(p.titulo)}</p>
@@ -1582,6 +1604,7 @@ function controleReducao(raiz, aoMudar) {
     acoes.hidden = false;
   }
 
+  $("#diag-cliente").addEventListener("change", () => { if (pontos.length) salvarNaCarteira(); });
   $("#diag-cliente").addEventListener("input", () => { if (pontos.length) $("#diag-mensagem").textContent = `${pontos.length} pontos para ${cliente() || "este cliente"}:`; });
   caixa.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-diag-art]");
@@ -1592,6 +1615,17 @@ function controleReducao(raiz, aoMudar) {
   montar();
 
   telas.diagnostico = {
+    aoMostrar() {
+      if (!clientePendente) return;
+      const nome = clientePendente;
+      clientePendente = null;
+      const salvo = lerCarteira(armazenamento.ler(CHAVE_CARTEIRA)).clientes[nome] || {};
+      $("#diag-cliente").value = nome;
+      for (const c of ["regime", "atividade", "vende", "estoque"]) resp[c] = salvo[c] === undefined ? null : salvo[c];
+      resp.receitaAbaixo = salvo.receitaAbaixo === false ? false : true;
+      marcarChips();
+      montar();
+    },
     texto() { return pontos.length ? textoDiagnostico(cliente(), pontos) + "\n\n" + AVISO_TEXTO : ""; },
     impressao() {
       return `<h1>Diagnóstico da Reforma Tributária</h1>
@@ -2091,6 +2125,15 @@ function textoChecklist(marcados, cliente) {
     salvar();
     atualizar();
   });
+  abrirChecklistDe = (nome) => {
+    estado.atual = nome;
+    inCliente.value = nome;
+    salvar();
+    desenhar();
+    const bloco = $("#bloco-checklist");
+    bloco.open = true;
+    setTimeout(() => bloco.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
   $("#checklist-copiar").addEventListener("click", (e) => copiarComFeedback(e.currentTarget, textoChecklist(marcadosDe(estado.atual), estado.atual)));
   $("#checklist-limpar").addEventListener("click", () => {
     delete estado.clientes[estado.atual];
@@ -2098,6 +2141,111 @@ function textoChecklist(marcados, cliente) {
     desenhar();
   });
   desenhar();
+})();
+
+/* =================================================================== */
+/* Carteira de clientes                                                 */
+/* =================================================================== */
+
+(function telaCarteira() {
+  const lista = $("#cart-lista");
+  const acoes = $('[data-acoes="clientes"]');
+  let linhas = [];
+
+  function dados() {
+    return {
+      cart: lerCarteira(armazenamento.ler(CHAVE_CARTEIRA)),
+      check: lerChecklistClientes(armazenamento.ler(CHAVE_CHECKLIST)),
+    };
+  }
+
+  function desenhar() {
+    const { cart, check } = dados();
+    linhas = resumoCarteira(cart, check, CHECKLIST.length, CONFIG);
+    const semDiag = linhas.filter((l) => !l.diagnostico).length;
+    const prontos = linhas.filter((l) => !l.pendencias.length).length;
+    $("#cart-mensagem").textContent = linhas.length
+      ? `${linhas.length} ${linhas.length === 1 ? "cliente" : "clientes"} · ${prontos} sem pendência · ${semDiag} sem diagnóstico.`
+      : "Nenhum cliente ainda. Adicione acima, ou faça um Diagnóstico com o nome do cliente.";
+    lista.innerHTML = linhas.map((l, i) => `<article class="cartao cartao-cliente">
+      <p class="cartao-codigo">${esc(l.nome)} ${l.regime ? `<small>${esc(l.regime)}</small>` : ""}</p>
+      <p class="progresso-cliente"><span style="width:${Math.round((l.feitos / l.total) * 100)}%"></span></p>
+      <p class="ajuda">Checklist ${l.feitos} de ${l.total}${l.atualizadoEm ? ` · diagnóstico de ${esc(dataBr(l.atualizadoEm))}` : ""}</p>
+      ${l.pendencias.length ? `<ul class="pendencias">${l.pendencias.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : '<p class="ajuda">✓ Sem pendências.</p>'}
+      <label class="sr-only" for="cart-obs-${i}">Observação</label>
+      <input id="cart-obs-${i}" class="obs-cliente" type="text" maxlength="140" placeholder="Observação (opcional)" value="${esc(l.obs)}" data-cart-obs="${i}">
+      <div class="linha-botoes">
+        <button type="button" class="botao" data-cart-diag="${i}">Diagnóstico</button>
+        <button type="button" class="botao" data-cart-check="${i}">Checklist</button>
+        <button type="button" class="botao" data-cart-prop="${i}">Proposta</button>
+        <button type="button" class="botao" data-cart-remover="${i}">Remover</button>
+      </div>
+    </article>`).join("");
+    acoes.hidden = linhas.length === 0;
+  }
+
+  function adicionar() {
+    const nome = $("#cart-novo").value.trim().slice(0, 60);
+    if (!nome) { $("#cart-novo").focus(); return; }
+    const cart = lerCarteira(armazenamento.ler(CHAVE_CARTEIRA));
+    if (!cart.clientes[nome]) cart.clientes[nome] = { atualizadoEm: "" };
+    armazenamento.gravar(CHAVE_CARTEIRA, cart);
+    $("#cart-novo").value = "";
+    desenhar();
+  }
+  $("#cart-adicionar").addEventListener("click", adicionar);
+  $("#cart-novo").addEventListener("keydown", (ev) => { if (ev.key === "Enter") adicionar(); });
+
+  lista.addEventListener("change", (ev) => {
+    const obs = ev.target.closest("[data-cart-obs]");
+    if (!obs) return;
+    const nome = linhas[Number(obs.dataset.cartObs)].nome;
+    const cart = lerCarteira(armazenamento.ler(CHAVE_CARTEIRA));
+    cart.clientes[nome] = { ...(cart.clientes[nome] || {}), obs: obs.value.trim() };
+    armazenamento.gravar(CHAVE_CARTEIRA, cart);
+    linhas[Number(obs.dataset.cartObs)].obs = obs.value.trim();
+  });
+  lista.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    const pega = (attr) => (b.dataset[attr] !== undefined ? linhas[Number(b.dataset[attr])] : null);
+    let l;
+    if ((l = pega("cartDiag"))) { clientePendente = l.nome; location.hash = "#diagnostico"; }
+    else if ((l = pega("cartCheck"))) {
+      location.hash = "#";
+      setTimeout(() => abrirChecklistDe && abrirChecklistDe(l.nome), 80);
+    } else if ((l = pega("cartProp"))) {
+      $("#prop-cliente").value = l.nome;
+      $("#prop-cliente").dispatchEvent(new Event("input", { bubbles: true }));
+      location.hash = "#proposta";
+    } else if ((l = pega("cartRemover"))) {
+      if (!confirm(`Remover ${l.nome} da carteira? O checklist deste cliente também é apagado.`)) return;
+      const { cart, check } = dados();
+      delete cart.clientes[l.nome];
+      delete check.clientes[l.nome];
+      if (check.atual === l.nome) check.atual = "";
+      armazenamento.gravar(CHAVE_CARTEIRA, cart);
+      armazenamento.gravar(CHAVE_CHECKLIST, check);
+      desenhar();
+    }
+  });
+
+  $("#cart-excel").addEventListener("click", () => {
+    if (!linhas.length) return;
+    baixarArquivo(montarXlsx([abaCarteira(linhas)]), `carteira-clientes-${hojeIso()}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  });
+
+  const textoLinha = (l) => `${l.nome}${l.regime ? ` (${l.regime})` : ""} — checklist ${l.feitos}/${l.total}\n${l.pendencias.length ? l.pendencias.map((p) => `• ${p}`).join("\n") : "✓ Sem pendências"}${l.obs ? `\nObs.: ${l.obs}` : ""}`;
+  telas.clientes = {
+    aoMostrar() { desenhar(); },
+    texto() { return linhas.length ? "Carteira de clientes — Reforma Tributária\n\n" + linhas.map(textoLinha).join("\n\n") : ""; },
+    impressao() {
+      return `<h1>Carteira de clientes — Reforma Tributária</h1>
+        ${linhas.map((l) => `<div class="cartao-impressao">${esc(textoLinha(l)).split("\n").map((t, k) => (k ? `<p>${t}</p>` : `<p><strong>${t}</strong></p>`)).join("")}</div>`).join("")}
+        ${rodapeImpressao()}`;
+    }
+  };
 })();
 
 // Cópia de segurança dos dados do aparelho (arquivo .json)

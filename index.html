@@ -42,6 +42,7 @@
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
         <a class="item-menu" href="#diagnostico"><span class="item-titulo">Diagnóstico do cliente</span><span class="item-desc">4 perguntas: o que muda para ele, com o artigo da lei</span></a>
+        <a class="item-menu" href="#clientes"><span class="item-titulo">Carteira de clientes</span><span class="item-desc">Quem está pendente, de uma olhada só</span></a>
         <a class="item-menu" href="#xml"><span class="item-titulo">Conferir nota fiscal (XML)</span><span class="item-desc">Acha erro de IBS/CBS antes de virar problema</span></a>
         <a class="item-menu" href="#preco"><span class="item-titulo">Preço novo</span><span class="item-desc">Converte um preço para CBS e IBS</span></a>
         <a class="item-menu" href="#lista"><span class="item-titulo">Lista de preços</span><span class="item-desc">A tabela inteira do cliente de uma vez</span></a>
@@ -489,6 +490,25 @@
     </section>
 
     <!-- ===================== NCM com redução ===================== -->
+    <!-- ===================== Carteira de clientes ===================== -->
+    <section id="tela-clientes" class="tela" data-titulo="Carteira de clientes" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Carteira de clientes</h1>
+      <p class="ajuda">Todos os clientes do escritório, com o diagnóstico, o checklist da virada e o que falta fazer. Fica só neste aparelho (use a cópia de segurança para levar a outro).</p>
+      <div class="campo campo-compacto">
+        <label for="cart-novo">Novo cliente</label>
+        <input id="cart-novo" type="text" autocomplete="off" maxlength="60" placeholder="Nome do cliente" enterkeyhint="done">
+      </div>
+      <button type="button" class="botao botao-primario botao-largo" id="cart-adicionar">Adicionar</button>
+      <p class="mensagem" id="cart-mensagem" role="status"></p>
+      <div id="cart-lista" class="cartoes"></div>
+      <div class="acoes" data-acoes="clientes" hidden>
+        <button type="button" class="botao" id="cart-excel">Excel</button>
+        <button type="button" class="botao" data-acao="copiar">Copiar</button>
+        <button type="button" class="botao" data-acao="pdf">PDF</button>
+      </div>
+    </section>
+
     <!-- ===================== Conferir nota fiscal (XML) ===================== -->
     <section id="tela-xml" class="tela" data-titulo="Conferir nota fiscal" hidden>
       <a class="voltar" href="#">← Voltar</a>
@@ -539,6 +559,7 @@
       </fieldset>
 
       <p class="mensagem" id="diag-mensagem" role="status"></p>
+      <p class="ajuda" id="diag-salvo" hidden></p>
       <div id="diag-resultado" class="cartoes"></div>
       <div class="acoes" data-acoes="diagnostico" hidden>
         <button type="button" class="botao" data-acao="copiar">Copiar</button>
@@ -642,6 +663,7 @@
       <dl class="tabela-sobre">
         <dt>“Quanto vai ficar meu preço?”</dt><dd><a href="#preco">Preço novo</a>: converte o preço de hoje para CBS e IBS e compara com e sem redução.</dd>
         <dt>Tabela de preços do cliente</dt><dd><a href="#lista">Lista de preços</a>: a tabela inteira de uma vez.</dd>
+        <dt>“Qual cliente ainda está pendente?”</dt><dd><a href="#clientes">Carteira de clientes</a>: todos os clientes com diagnóstico, checklist e o que falta, numa lista só, com Excel.</dd>
         <dt>“A lei mudou de novo?”</dt><dd>O robô confere o texto oficial todo dia. Se um artigo ou anexo mudar, o app avisa na tela inicial e mostra o que saiu e o que entrou, em <a href="#lei">Consultar a lei</a>.</dd>
         <dt>“Essa nota saiu certa?”</dt><dd><a href="#xml">Conferir nota fiscal</a>: envie o XML e veja item por item o que está errado no IBS/CBS (CST, cClassTrib, alíquota, conta e redução do NCM).</dd>
         <dt>“Qual destes 300 produtos tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a> → Vários produtos de uma vez: envie a planilha do cliente e receba de volta com redução, artigo e cClassTrib.</dd>

@@ -448,3 +448,13 @@ export function abaLoteNcm(itens) {
   }
   return { nome: "NCM em lote", linhas, larguras: [7, 12, 40, 30, 8, 6, 9, 16, 50], linhaCabecalho: 0 };
 }
+
+/** Aba da carteira de clientes (saída de resumoCarteira). */
+export function abaCarteira(linhas) {
+  const tab = [["Cliente", "Regime", "Diagnóstico", "Checklist", "Pendências", "Observação"]];
+  for (const l of linhas) {
+    tab.push([l.nome, l.regime, l.diagnostico ? "Feito" : "Falta", `${l.feitos} de ${l.total}`,
+      { v: l.pendencias.join("; ") || "Nenhuma", estilo: "quebra" }, { v: l.obs, estilo: "quebra" }]);
+  }
+  return { nome: "Carteira de clientes", linhas: tab, larguras: [30, 18, 12, 12, 60, 40], linhaCabecalho: 0 };
+}
