@@ -5,7 +5,7 @@ import {
   parseValor, formatarMoeda, formatarNumero, formatarPercentual, formatarMoedaComSinal,
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx } from "./planilha.js";
@@ -774,7 +774,12 @@ window.addEventListener("hashchange", mostrarTela);
       + (desconto ? `\n${desconto}% off` : "");
   }
   if (VENDA.precoMensal) $("#preco-mensal").textContent = formatarMoeda(VENDA.precoMensal);
-  if (VENDA.pixChave) $("#plano-chave").textContent = `Ou faça um Pix para a chave ${VENDA.pixChave}${VENDA.pixNome ? ` (${VENDA.pixNome})` : ""}.`;
+  if (VENDA.pixChave) {
+    const chave = normalizarChavePix(VENDA.pixChave);
+    const cel = chave.match(/^\+55(\d{2})(\d{4,5})(\d{4})$/);
+    const exibir = cel ? `celular (${cel[1]}) ${cel[2]}-${cel[3]}` : chave;
+    $("#plano-chave").textContent = `Ou faça um Pix para a chave ${exibir}${VENDA.pixNome ? ` (${VENDA.pixNome})` : ""}.`;
+  }
   atualizarZap();
 
   botoes.forEach((b) => b.addEventListener("click", () => {

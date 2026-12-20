@@ -376,9 +376,37 @@ const campoEmv = (id, valor) => id + String(valor.length).padStart(2, "0") + val
  * Monta o "Pix copia e cola" com valor fixo. Funciona em qualquer banco,
  * sem integração: o dinheiro cai direto na chave Pix informada.
  */
+function cpfValido(d) {
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  const digito = (n) => {
+    let soma = 0;
+    for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+    const r = (soma * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return digito(9) === Number(d[9]) && digito(10) === Number(d[10]);
+}
+
+// Deixa a chave Pix no formato que os bancos procuram:
+// e-mail em minúsculas; CPF/CNPJ só números; celular como +55DDDNÚMERO.
+export function normalizarChavePix(chave) {
+  const c = String(chave || "").trim();
+  if (!c) return "";
+  if (c.includes("@")) return c.toLowerCase();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c)) return c.toLowerCase(); // aleatória
+  const d = c.replace(/\D/g, "");
+  if (c.startsWith("+")) return "+" + d;
+  if (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(c) || (d.length === 11 && cpfValido(d) && !/^\(/.test(c))) return d; // CPF
+  if (d.length === 14 && !/^55\d{2}9/.test(d)) return d; // CNPJ
+  if (d.length === 10 || d.length === 11) return "+55" + d; // celular com DDD
+  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) return "+" + d;
+  return c;
+}
+
 export function montarPixCopiaECola({ chave, nome, cidade, valor, txid = "***" }) {
-  if (!chave) throw new Error("Chave Pix não informada");
-  const conta = campoEmv("00", "br.gov.bcb.pix") + campoEmv("01", String(chave).trim());
+  const chaveOk = normalizarChavePix(chave);
+  if (!chaveOk) throw new Error("Chave Pix não informada");
+  const conta = campoEmv("00", "br.gov.bcb.pix") + campoEmv("01", chaveOk);
   const id = String(txid).replace(/[^A-Za-z0-9*]/g, "").slice(0, 25) || "***";
   const corpo =
     campoEmv("00", "01") +
@@ -387,7 +415,7 @@ export function montarPixCopiaECola({ chave, nome, cidade, valor, txid = "***" }
     campoEmv("53", "986") +
     (Number(valor) > 0 ? campoEmv("54", Number(valor).toFixed(2)) : "") +
     campoEmv("58", "BR") +
-    campoEmv("59", textoPix(nome, 25) || "RECEBEDOR") +
+    campoEmv("59", textoPix(nome, 25) || "REFORMA CONTABIL") +
     campoEmv("60", textoPix(cidade, 15) || "BRASIL") +
     campoEmv("62", campoEmv("05", id)) +
     "6304";

@@ -45,10 +45,10 @@ export const CONFIG = {
   // inicial — prazos, novidades e links — continua grátis, como vitrine).
   // O dono gera os códigos em  …/reforma-facil/#licencas  (veja COMO-LUCRAR.md).
   venda: {
-    pixChave: "",        // sua chave Pix (CPF, e-mail, celular +55… ou aleatória)
+    pixChave: "55984012993",        // sua chave Pix (CPF, e-mail, celular +55… ou aleatória)
     pixNome: "",         // seu nome como está no banco (até 25 letras)
     pixCidade: "",       // sua cidade (até 15 letras)
-    whatsapp: "",        // seu WhatsApp com DDD, só números — recebe os comprovantes
+    whatsapp: "55984012993",        // seu WhatsApp com DDD, só números — recebe os comprovantes
     precoMensal: 19.90,
     precoAnual: 202.98, // 12 × 19,90 com 15% de desconto
     // Chave PÚBLICA que confere os códigos. Não é segredo. A chave PRIVADA
