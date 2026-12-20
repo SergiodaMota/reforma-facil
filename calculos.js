@@ -404,6 +404,51 @@ export function trechoDaLei(texto, termo, tamanho = 220) {
   return (ini > 0 ? "…" : "") + t.slice(ini, fim).trim() + (fim < t.length ? "…" : "");
 }
 
+// Anexos da LC 214/2025 (listas com redução): busca por NCM, NBS ou palavras.
+// NCM: o item vale se o NCM digitado começa pelo código do item (item mais amplo)
+// ou se o código do item começa pelo que foi digitado (busca parcial).
+export function buscarNosAnexos(anexos, termo, limite = 30) {
+  const bruto = String(termo || "").trim();
+  if (!bruto || !Array.isArray(anexos)) return [];
+  const resultados = [];
+  const ehNbs = /^1\.\d/.test(bruto);
+  const digitos = bruto.replace(/[\s.\-/]/g, "");
+  if (/^\d{2,9}$/.test(digitos)) {
+    const tipo = ehNbs ? "nbs" : "ncm";
+    for (const anexo of anexos) {
+      for (const item of anexo.itens) {
+        if (item.codigos.some((c) => c.excluir && c.tipo === tipo && digitos.startsWith(c.c))) continue;
+        let melhor = -1;
+        for (const c of item.codigos) {
+          if (c.tipo !== tipo || c.excluir) continue;
+          if (digitos.startsWith(c.c)) melhor = Math.max(melhor, 100 + c.c.length);
+          else if (c.c.startsWith(digitos)) melhor = Math.max(melhor, digitos.length);
+        }
+        if (melhor >= 0) resultados.push({ anexo, item, pontos: melhor });
+      }
+    }
+  } else {
+    const palavras = normalizarTexto(bruto).split(" ").filter((p) => p.length >= 2);
+    for (const anexo of anexos) {
+      for (const item of anexo.itens) {
+        const alvo = normalizarTexto(`${item.texto} ${item.grupo || ""}`);
+        if (palavras.every((p) => alvo.includes(p))) resultados.push({ anexo, item, pontos: 0 });
+      }
+    }
+  }
+  return resultados
+    .map((r, i) => ({ ...r, i }))
+    .sort((a, b) => b.pontos - a.pontos || a.i - b.i)
+    .slice(0, limite)
+    .map(({ anexo, item }) => ({ anexo, item }));
+}
+
+// cClassTrib da tabela oficial que cita o anexo na descrição (ex.: "(Anexo I)").
+export function cclasstribDoAnexo(tabela, romano) {
+  const re = new RegExp(`Anexo ${romano}(?![IVX])`);
+  return (Array.isArray(tabela) ? tabela : []).filter((x) => re.test(x.descricao || ""));
+}
+
 // Mensagens prontas para clientes. {ola} vira "Olá, Fulano!" e {assinatura}, o nome do escritório.
 export const MENSAGENS_CLIENTES = [
   {

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { removerRiscados, paragrafosDoHtml, extrairArtigos, converterLei } from "../scripts/converter-lei.js";
-import { buscarNaLei, trechoDaLei } from "../calculos.js";
+import { removerRiscados, paragrafosDoHtml, extrairArtigos, converterLei, codigosDoItem, extrairAnexos } from "../scripts/converter-lei.js";
+import { buscarNaLei, trechoDaLei, buscarNosAnexos, cclasstribDoAnexo } from "../calculos.js";
 
 const HTML = `
 <p align="center"><font>LIVRO I</font></p><p align="center">DO IBS E DA CBS</p>
@@ -58,4 +58,62 @@ test("lei: arquivo real tem os artigos principais", async () => {
   for (const n of ["1", "381", "544"]) assert.ok(d.artigos.some((a) => a.n === n), n);
   const nums = d.artigos.map((a) => a.n);
   assert.equal(new Set(nums).size, nums.length, "artigo repetido");
+});
+
+test("anexos: códigos incluídos e exceções", () => {
+  const c = codigosDoItem("Crustáceos (exceto lagostas) e moluscos: a) 0306.1 e 0306.3, exceto os da subposição 0306.11 e do código 0306.15.00; e b) 0307.31.00");
+  const inc = c.filter((x) => !x.excluir).map((x) => x.c);
+  const exc = c.filter((x) => x.excluir).map((x) => x.c);
+  assert.deepEqual(inc, ["03061", "03063", "03073100"]);
+  assert.deepEqual(exc, ["030611", "03061500"]);
+  assert.deepEqual(codigosDoItem("Ensino Fundamental", "1.2201.20.00"), [{ tipo: "nbs", c: "122012000" }]);
+  assert.deepEqual(codigosDoItem("Fertilizantes", "Capítulo 31 3824.99.77").map((x) => x.c), ["31", "38249977"]);
+  assert.deepEqual(codigosDoItem("Eletrodiagnóstico, exceto 9018.12.10", "9018.19").map((x) => (x.excluir ? "-" : "+") + x.c), ["+901819", "-90181210"]);
+});
+
+test("anexos: tabela do HTML vira itens com redução e artigo", () => {
+  const html = `<a name="anexo1">
+  </a>ANEXO I</p><p>PRODUTOS SUBMETIDOS À REDUÇÃO A ZERO DAS ALÍQUOTAS</p>
+  <table><tr><td>ITEM</td><td>DESCRIÇÃO</td></tr>
+  <tr><td>1</td><td>Arroz das subposições 1006.20 e 1006.30 da NCM/SH</td></tr>
+  <tr><td>2</td><td><span style="text-decoration: line-through">Antigo 0000.00</span>Manteiga do código 0405.10.00</td></tr></table>
+  <a name="anexo14"></a>ANEXO XIV (Revogado pela Lei Complementar nº 227, de 2026)
+  <a name="anexo16"></a>ANEXO XVI LIMITE INFERIOR`;
+  const anexos = extrairAnexos(html, [{ n: "125", texto: "relacionados no Anexo I desta Lei" }]);
+  assert.equal(anexos.length, 1);
+  assert.equal(anexos[0].romano, "I");
+  assert.equal(anexos[0].reducao, 100);
+  assert.equal(anexos[0].artigo, "125");
+  assert.deepEqual(anexos[0].itens.map((i) => i.texto), ["Arroz das subposições 1006.20 e 1006.30 da NCM/SH", "Manteiga do código 0405.10.00"]);
+});
+
+test("anexos: busca por NCM, NBS e palavra; exceção não aparece", () => {
+  const anexos = [
+    { romano: "I", reducao: 100, itens: [{ item: "1", texto: "Arroz", codigos: [{ tipo: "ncm", c: "100630" }] }] },
+    { romano: "VII", reducao: 60, itens: [
+      { item: "1", texto: "Crustáceos", codigos: [{ tipo: "ncm", c: "03061" }, { tipo: "ncm", c: "030611", excluir: true }] },
+      { item: "15", texto: "Cereais do capítulo 10", codigos: [{ tipo: "ncm", c: "10" }] },
+    ] },
+    { romano: "III", reducao: 60, itens: [{ item: "1", texto: "Serviços cirúrgicos", codigos: [{ tipo: "nbs", c: "12301110" }] }] },
+  ];
+  const r = (q) => buscarNosAnexos(anexos, q).map((x) => `${x.anexo.romano}-${x.item.item}`);
+  assert.deepEqual(r("1006.30.21"), ["I-1", "VII-15"]);  // o mais específico primeiro
+  assert.deepEqual(r("0306.17.00"), ["VII-1"]);
+  assert.deepEqual(r("0306.11.00"), []);                  // lagosta: exceção
+  assert.deepEqual(r("1.2301.11.00"), ["III-1"]);
+  assert.deepEqual(r("cirúrgicos"), ["III-1"]);
+  assert.deepEqual(r("2203.00.00"), []);
+  const tabela = [{ cclasstrib: "200003", descricao: "Alimentação humana (Anexo I)" }, { cclasstrib: "200004", descricao: "Dispositivos (Anexo XII)" }];
+  assert.deepEqual(cclasstribDoAnexo(tabela, "I").map((x) => x.cclasstrib), ["200003"]);
+  assert.deepEqual(cclasstribDoAnexo(tabela, "XII").map((x) => x.cclasstrib), ["200004"]);
+});
+
+test("anexos: arquivo real com os anexos de redução", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const d = JSON.parse(await readFile(new URL("../data/anexos-lc214.json", import.meta.url)));
+  assert.ok(d.anexos.length >= 12);
+  const r = buscarNosAnexos(d.anexos, "1006.30.21");
+  assert.equal(r[0].anexo.romano, "I");
+  assert.equal(r[0].anexo.reducao, 100);
+  assert.equal(buscarNosAnexos(d.anexos, "0306.11.00").length, 0);
 });

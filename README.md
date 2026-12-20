@@ -53,6 +53,8 @@ Quatro ferramentas:
 
 **Consultar a lei:** a LC 214/2025 inteira no app (#lei), por palavra ou número de artigo, funcionando sem internet. O texto vem do site do Planalto (`scripts/converter-lei.js`), sem o texto revogado; o robô diário confere e só regrava `data/lc214.json` se a lei mudar. Os Anexos (listas de NCM) abrem no site oficial.
 
+**NCM com redução?** (#ncm): digite o NCM, o NBS ou o nome do produto e veja se ele está nos Anexos I a XV da LC 214/2025 (redução de 30%, 60% ou alíquota zero), com o artigo, o cClassTrib e botões para levar a redução ao Preço novo ou abrir o artigo. Os anexos saem do mesmo texto do Planalto (`data/anexos-lc214.json`), respeitando os “exceto”.
+
 **Como o app ajuda:** página #sobre com para que serve, o que resolve, diferença das ferramentas do governo e tempo poupado.
 
 **Visual:** barra superior preta com o nome e o subtítulo em branco.

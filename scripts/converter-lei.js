@@ -114,6 +114,79 @@ export function extrairArtigos(paragrafos) {
   return artigos.map((x) => ({ ...x, texto: x.texto.join("\n") }));
 }
 
+const ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
+
+/** Códigos de um trecho de texto: NBS (1.DDDD…), NCM (com pontos) e "Capítulo N". */
+function codigosDoTexto(texto) {
+  const codigos = [];
+  let t = ` ${texto} `;
+  t = t.replace(/(?<![\d.])1\.\d{4}(?:\.\d{1,2})*(?![\d])/g, (m) => { codigos.push({ tipo: "nbs", c: m.replace(/\./g, "") }); return " "; });
+  t = t.replace(/Cap[íi]tulo\s+(\d{1,2})(?!\d)/gi, (m, n) => { codigos.push({ tipo: "ncm", c: n.padStart(2, "0") }); return " "; });
+  t.replace(/(?<![\d./])(\d{2}\.\d{2}(?:\.\d{2}){0,2}|\d{4}(?:\.\d{1,4}){1,2})(?![\d/])/g, (m) => {
+    codigos.push({ tipo: "ncm", c: m.replace(/\./g, "") });
+    return m;
+  });
+  return codigos;
+}
+
+/**
+ * Códigos de um item de anexo. Trechos depois de "exceto"/"exclusive"/"ressalvados"
+ * (até o próximo ";") são exclusões. Se a coluna de código existe, ela manda.
+ */
+export function codigosDoItem(descricao, coluna = "") {
+  const RE_EXC = /(exceto|exclusive|ressalvad[oa]s?)[^;:)]*/gi;
+  const exclusoes = [];
+  const semExcecoes = String(descricao).replace(RE_EXC, (m) => { exclusoes.push(...codigosDoTexto(m)); return " "; });
+  const daColuna = codigosDoTexto(coluna);
+  const inclusoes = daColuna.length ? daColuna : codigosDoTexto(semExcecoes);
+  const vistos = new Set();
+  const unicos = (lista, excluir) => lista
+    .filter((x) => { const k = (excluir ? "-" : "+") + x.tipo + x.c; if (vistos.has(k)) return false; vistos.add(k); return true; })
+    .map((x) => (excluir ? { ...x, excluir: true } : x));
+  return [...unicos(inclusoes, false), ...unicos(exclusoes, true)];
+}
+
+/** Anexos I a XV (listas com redução de alíquota): itens com texto e códigos. */
+export function extrairAnexos(html, artigos = []) {
+  const partes = html.split(/<a\s+name="(anexo\d+)"\s*>\s*<\/a>/i);
+  const anexos = [];
+  for (let i = 1; i < partes.length; i += 2) {
+    const n = Number(partes[i].replace(/\D/g, ""));
+    if (!(n >= 1 && n <= 15)) continue;
+    const corpo = removerRiscados(partes[i + 1]).replace(/<strike[\s\S]*?<\/strike>/gi, "");
+    const texto = decodificarEntidades(corpo.replace(/\s+/g, " ")
+      .replace(/<\/(td|th)>/gi, " \u0001 ").replace(/<\/tr>/gi, "\n").replace(/<[^>]+>/g, " "));
+    const linhas = texto.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const titulo = (linhas.shift() || "").split("\u0001")[0].replace(/\s*ITEM\s*$/i, "").replace(/^ANEXO\s+[IVX]+\s*/i, "").trim();
+    const reducao = /REDU[ÇC][ÃA]O A ZERO|REDU[ÇC][ÃA]O DE 100%/i.test(titulo) ? 100
+      : /REDU[ÇC][ÃA]O DE 60%/i.test(titulo) ? 60 : /REDU[ÇC][ÃA]O DE 30%/i.test(titulo) ? 30 : 0;
+    if (!reducao) continue; // revogado ou sem redução
+    const itens = [];
+    let grupo = "";
+    for (const l of linhas) {
+      const cel = l.split("\u0001").map((c) => c.trim()).filter(Boolean);
+      if (cel.length < 2 || !/^\d+(\.\d+)?$/.test(cel[0])) continue;
+      const [item, descricao, ...resto] = cel;
+      const codigo = resto.join(" ");
+      if (!codigo && descricao === descricao.toUpperCase()) { grupo = descricao; continue; }
+      if (/^\(VETADO\)/.test(descricao)) continue;
+      const completo = `${descricao}${codigo ? " — " + codigo : ""}`;
+      itens.push({
+        item,
+        texto: completo,
+        grupo: item.includes(".") ? grupo : "",
+        codigos: codigosDoItem(descricao, codigo),
+        ressalva: /exceto|ressalvad|em conformidade|desde que|destinad/i.test(descricao),
+      });
+    }
+    const romano = ROMANOS[n];
+    const re = new RegExp(`Anexo ${romano}(?![IVX])`);
+    const artigo = (artigos.find((a) => re.test(a.texto)) || {}).n || "";
+    anexos.push({ n, romano, titulo, reducao, artigo, itens });
+  }
+  return anexos;
+}
+
 export function converterLei(html, agoraIso) {
   const artigos = extrairArtigos(paragrafosDoHtml(html));
   return {
@@ -145,6 +218,16 @@ async function principal() {
   // Proteção: se o site mudou de formato, não grava um arquivo quebrado.
   if (dados.artigos.length < 400 || !dados.artigos.some((a) => a.n === "1")) {
     throw new Error(`Só ${dados.artigos.length} artigos lidos — formato do site mudou? Arquivo mantido.`);
+  }
+  const anexos = extrairAnexos(html, dados.artigos);
+  if (anexos.length >= 10) {
+    const destinoAnexos = new URL("../data/anexos-lc214.json", import.meta.url);
+    let antes = null;
+    try { antes = JSON.parse(readFileSync(destinoAnexos, "utf8")); } catch { /* primeira vez */ }
+    if (!antes || JSON.stringify(antes.anexos) !== JSON.stringify(anexos)) {
+      writeFileSync(destinoAnexos, JSON.stringify({ observacao: "Gerado por scripts/converter-lei.js — não edite.", url: URL_LEI, baixadoEm: dados.baixadoEm, anexos }));
+      console.log(`Anexos com redução: ${anexos.length} gravados em data/anexos-lc214.json`);
+    }
   }
   const destino = new URL("../data/lc214.json", import.meta.url);
   let anterior = null;

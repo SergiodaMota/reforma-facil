@@ -44,6 +44,7 @@
         <a class="item-menu" href="#lista"><span class="item-titulo">Lista de preços</span><span class="item-desc">A tabela inteira do cliente de uma vez</span></a>
         <a class="item-menu" href="#estoque"><span class="item-titulo">Crédito do estoque</span><span class="item-desc">Crédito presumido com memória em PDF</span></a>
         <a class="item-menu" href="#codigo"><span class="item-titulo">Achar o código</span><span class="item-desc">cClassTrib, CST e redução oficiais</span></a>
+        <a class="item-menu" href="#ncm"><span class="item-titulo">NCM com redução?</span><span class="item-desc">Veja se o produto está nos anexos da lei</span></a>
         <a class="item-menu" href="#lei"><span class="item-titulo">Consultar a lei</span><span class="item-desc">LC 214/2025 por palavra ou artigo, sem internet</span></a>
         <a class="item-menu" href="#proposta"><span class="item-titulo">Proposta de honorários</span><span class="item-desc">Cobre a consultoria da reforma dos clientes</span></a>
       </nav>
@@ -404,6 +405,7 @@
           <li>Copiar para Excel e enviar pelo WhatsApp</li>
           <li>Proposta de honorários da reforma pronta para enviar</li>
           <li>Consulta à LC 214/2025 por palavra ou artigo</li>
+          <li>NCM com redução: anexos da lei com artigo e cClassTrib</li>
         </ul>
 
         <fieldset class="campo alternar">
@@ -480,6 +482,33 @@
       <footer class="rodape"><span data-versao-regras></span></footer>
     </section>
 
+    <!-- ===================== NCM com redução ===================== -->
+    <section id="tela-ncm" class="tela" data-titulo="NCM com redução?" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">NCM com redução?</h1>
+      <div class="campo">
+        <label for="ncm-busca">NCM, NBS ou nome do produto</label>
+        <input id="ncm-busca" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex.: 1006.30.21, leite, fralda">
+      </div>
+      <div class="lista-clientes" id="ncm-exemplos">
+        <button type="button" class="chip" data-ncm-exemplo="1006.30.21">Arroz 1006.30.21</button>
+        <button type="button" class="chip" data-ncm-exemplo="3401.11.90">Sabonete 3401.11.90</button>
+        <button type="button" class="chip" data-ncm-exemplo="fraldas">Fraldas</button>
+        <button type="button" class="chip" data-ncm-exemplo="1.2301">Saúde (NBS 1.2301)</button>
+      </div>
+      <p class="mensagem" id="ncm-mensagem" role="status" hidden></p>
+      <div id="ncm-resultados" class="cartoes"></div>
+      <div class="acoes" data-acoes="ncm" hidden>
+        <button type="button" class="botao" data-acao="copiar">Copiar</button>
+        <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+        <button type="button" class="botao" data-acao="pdf">PDF</button>
+      </div>
+      <footer class="rodape">
+        <span id="ncm-fonte">Anexos I a XV da LC 214/2025: carregando…</span><br>
+        Confira sempre as condições do item (ex.: “exceto”, “em conformidade com…”).
+      </footer>
+    </section>
+
     <!-- ===================== Consultar a lei ===================== -->
     <section id="tela-lei" class="tela" data-titulo="Consultar a lei" hidden>
       <a class="voltar" href="#">← Voltar</a>
@@ -529,6 +558,7 @@
       <dl class="tabela-sobre">
         <dt>“Quanto vai ficar meu preço?”</dt><dd><a href="#preco">Preço novo</a>: converte o preço de hoje para CBS e IBS e compara com e sem redução.</dd>
         <dt>Tabela de preços do cliente</dt><dd><a href="#lista">Lista de preços</a>: a tabela inteira de uma vez.</dd>
+        <dt>“Esse NCM tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a>: anexos da lei com artigo, redução e cClassTrib.</dd>
         <dt>Achar o cClassTrib</dt><dd><a href="#codigo">Achar o código</a>: busca por “remédio”, “escola”, “aluguel”…</dd>
         <dt>Crédito do estoque</dt><dd><a href="#estoque">Crédito do estoque</a>: cálculo com memória em PDF.</dd>
         <dt>“O que diz a lei sobre…?”</dt><dd><a href="#lei">Consultar a lei</a>: a LC 214/2025 inteira, por palavra ou artigo, sem internet.</dd>

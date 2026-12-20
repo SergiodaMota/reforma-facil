@@ -9,7 +9,7 @@ import {
   avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes,
   SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup,
   MENSAGENS_CLIENTES, montarMensagem, resumoNovidades,
-  buscarNaLei, trechoDaLei, termosDaLei
+  buscarNaLei, trechoDaLei, termosDaLei, buscarNosAnexos, cclasstribDoAnexo
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx, montarAbaHistorico } from "./planilha.js";
@@ -92,7 +92,7 @@ const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
 const CHAVE_LICENCA = "reformaFacil.licenca.v1";
 const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
 const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
-const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei"]; // só abrem com o plano
+const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm"]; // só abrem com o plano
 
 function hojeIso() {
   const d = new Date();
@@ -249,6 +249,8 @@ window.addEventListener("hashchange", mostrarTela);
 
 // Redução escolhida no "Achar o código", à espera da tela que vai usá-la.
 let reducaoPendente = null;
+// Artigo da lei a abrir quando a tela "Consultar a lei" aparecer (vindo de outra tela).
+let leiPendente = null;
 
 function controleReducao(raiz, aoMudar) {
   const botoes = $$("[data-red]", raiz);
@@ -1240,6 +1242,137 @@ function controleReducao(raiz, aoMudar) {
 })();
 
 /* =================================================================== */
+/* NCM com redução? (Anexos I a XV da LC 214/2025)                      */
+/* =================================================================== */
+
+(function telaNcm() {
+  const inBusca = $("#ncm-busca");
+  const caixa = $("#ncm-resultados");
+  const acoes = $('[data-acoes="ncm"]');
+  let dados = null;
+  let tabela = [];
+  let carregando = null;
+  let resultados = [];
+
+  function mensagem(t) { $("#ncm-mensagem").textContent = t; $("#ncm-mensagem").hidden = !t; }
+
+  function carregar() {
+    if (dados || carregando) return carregando;
+    carregando = Promise.all([
+      fetch("data/anexos-lc214.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+      fetch("data/cclasstrib.json").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    ]).then(([d, t]) => {
+      dados = d;
+      tabela = Array.isArray(t) ? t : (t.itens || []);
+      const n = d.anexos.reduce((s, a) => s + a.itens.length, 0);
+      $("#ncm-fonte").innerHTML = `Anexos I a XV da <a href="${esc(d.url)}#anexo1" target="_blank" rel="noopener">LC 214/2025</a> (${n} itens com redução), versão de ${esc(dataBr(d.baixadoEm))}.`;
+      buscar();
+    }).catch(() => {
+      carregando = null;
+      mensagem("Não foi possível carregar os anexos. Abra o app com internet uma vez para guardar no aparelho.");
+    });
+    return carregando;
+  }
+
+  const textoReducao = (a) => (a.reducao === 100 ? "Alíquota zero (redução de 100%)" : `Redução de ${a.reducao}%`);
+
+  function info(r) {
+    const codigos = cclasstribDoAnexo(tabela, r.anexo.romano);
+    return { codigos, principal: codigos[0] || null };
+  }
+
+  function textoResultado(r) {
+    const { codigos } = info(r);
+    return [
+      `Anexo ${r.anexo.romano} da LC 214/2025 — ${textoReducao(r.anexo)}${r.anexo.artigo ? ` (art. ${r.anexo.artigo})` : ""}`,
+      `Item ${r.item.item}: ${r.item.texto}`,
+      codigos.length ? `cClassTrib: ${codigos.map((c) => c.cclasstrib).join(", ")}` : null,
+      r.item.ressalva ? "Atenção: confira as condições do texto do item." : null,
+    ].filter(Boolean).join("\n");
+  }
+
+  function cartao(r, i) {
+    const { codigos } = info(r);
+    return `<article class="cartao cartao-ncm">
+      <p class="selo-reducao">${esc(textoReducao(r.anexo))}</p>
+      <p class="cartao-codigo">Anexo ${esc(r.anexo.romano)} <small>item ${esc(r.item.item)}</small></p>
+      <p class="contexto-lei">${esc(r.anexo.titulo)}</p>
+      ${r.item.grupo ? `<p class="contexto-lei">${esc(r.item.grupo)}</p>` : ""}
+      <p class="trecho-lei">${esc(r.item.texto)}</p>
+      ${r.item.ressalva ? '<p class="aviso-ncm">Confira as condições do texto (ex.: “exceto”, “em conformidade com…”).</p>' : ""}
+      <dl>
+        ${r.anexo.artigo ? `<dt>Artigo</dt><dd>Art. ${esc(r.anexo.artigo)} da LC 214/2025</dd>` : ""}
+        ${codigos.length ? `<dt>cClassTrib</dt><dd>${codigos.map((c) => `<strong>${esc(c.cclasstrib)}</strong> — ${esc(c.descricao)}`).join("<br>")}</dd>` : ""}
+      </dl>
+      <div class="linha-botoes">
+        <button type="button" class="botao" data-ncm-usar="${i}">Usar no Preço novo</button>
+        <button type="button" class="botao" data-ncm-artigo="${i}"${r.anexo.artigo ? "" : " disabled"}>Ver o artigo</button>
+      </div>
+      <button type="button" class="botao botao-largo" data-ncm-copiar="${i}">Copiar</button>
+    </article>`;
+  }
+
+  function buscar() {
+    if (!dados) return;
+    const termo = inBusca.value.trim();
+    resultados = termo ? buscarNosAnexos(dados.anexos, termo, 30) : [];
+    caixa.innerHTML = resultados.map(cartao).join("");
+    acoes.hidden = resultados.length === 0;
+    const digitos = termo.replace(/[\s.\-/]/g, "");
+    if (!termo) mensagem("");
+    else if (!resultados.length && /^\d{4,9}$/.test(digitos)) {
+      mensagem(`O código ${termo} não aparece nos anexos de redução (I a XV) da LC 214/2025. Em regra, tributação integral — mas confira regimes específicos (combustíveis, imóveis, serviços financeiros etc.) em Consultar a lei.`);
+    } else if (!resultados.length) mensagem("Nada encontrado. Tente o NCM (ex.: 1006.30.21) ou outra palavra.");
+    else mensagem(`${resultados.length} ${resultados.length === 1 ? "item encontrado" : "itens encontrados"}${resultados.length === 30 ? " (os 30 primeiros)" : ""}.`);
+  }
+
+  let espera = null;
+  inBusca.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(buscar, 200); });
+  $("#ncm-exemplos").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-ncm-exemplo]");
+    if (b) { inBusca.value = b.dataset.ncmExemplo; buscar(); }
+  });
+  caixa.addEventListener("click", (ev) => {
+    const usar = ev.target.closest("[data-ncm-usar]");
+    if (usar) {
+      const r = resultados[Number(usar.dataset.ncmUsar)];
+      const { principal } = info(r);
+      reducaoPendente = {
+        destino: "preco",
+        cbs: r.anexo.reducao,
+        ibs: r.anexo.reducao,
+        codigo: principal ? principal.cclasstrib : null,
+        texto: principal ? principal.descricao : `Anexo ${r.anexo.romano} da LC 214/2025`,
+      };
+      location.hash = "#preco";
+      return;
+    }
+    const art = ev.target.closest("[data-ncm-artigo]");
+    if (art) {
+      leiPendente = resultados[Number(art.dataset.ncmArtigo)].anexo.artigo;
+      location.hash = "#lei";
+      return;
+    }
+    const cop = ev.target.closest("[data-ncm-copiar]");
+    if (cop) copiarComFeedback(cop, textoResultado(resultados[Number(cop.dataset.ncmCopiar)]) + "\n" + AVISO_TEXTO);
+  });
+
+  telas.ncm = {
+    aoMostrar() { carregar(); },
+    texto() {
+      if (!resultados.length) return "";
+      return `Consulta: ${inBusca.value.trim()}\n\n` + resultados.slice(0, 5).map(textoResultado).join("\n\n") + "\n\n" + AVISO_TEXTO;
+    },
+    impressao() {
+      return `<h1>NCM com redução — anexos da LC 214/2025</h1>
+        <p><strong>Consulta:</strong> ${esc(inBusca.value.trim()) || "—"}</p>
+        ${resultados.map((r) => `<div class="cartao-impressao">${esc(textoResultado(r)).split("\n").map((l) => `<p>${l}</p>`).join("")}</div>`).join("") || "<p>Nenhum item encontrado nos anexos.</p>"}
+        ${rodapeImpressao()}`;
+    }
+  };
+})();
+
+/* =================================================================== */
 /* Consultar a lei (LC 214/2025, texto oficial guardado no aparelho)    */
 /* =================================================================== */
 
@@ -1325,7 +1458,10 @@ function controleReducao(raiz, aoMudar) {
   });
 
   telas.lei = {
-    aoMostrar() { carregar(); },
+    aoMostrar() {
+      if (leiPendente) { inBusca.value = leiPendente; leiPendente = null; }
+      if (lei) buscar(); else carregar();
+    },
     texto() {
       if (!resultados.length) return "";
       return resultados.slice(0, 5).map(textoArtigo).join("\n\n") + (resultados.length > 5 ? `\n\n(+${resultados.length - 5} artigos — veja no app)` : "");
