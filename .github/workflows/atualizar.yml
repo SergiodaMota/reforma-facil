@@ -64,6 +64,10 @@ jobs:
         if: steps.rodada.outputs.diaria == 'sim'
         run: node scripts/converter-lei.js --baixar || echo "Planalto fora do ar agora; mantém o texto guardado."
 
+      - name: Notas técnicas da NF-e (Portal da NF-e)
+        if: steps.rodada.outputs.diaria == 'sim'
+        run: node scripts/vigiar-notas-tecnicas.js || echo "Portal da NF-e fora do ar agora; tenta de novo amanhã."
+
       - name: Vigiar alíquotas da Receita
         if: steps.rodada.outputs.diaria == 'sim'
         run: node scripts/vigiar-aliquotas.js --aviso "$RUNNER_TEMP/aviso.md"
