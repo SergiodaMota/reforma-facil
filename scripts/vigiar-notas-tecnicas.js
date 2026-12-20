@@ -60,9 +60,18 @@ export function lerNotasTecnicas(html, base = URL_NOTAS) {
     const depoisTxt = limpar(s.slice(reA.lastIndex, proximo < 0 ? reA.lastIndex + 300 : Math.min(proximo, reA.lastIndex + 300)));
     const datasAntes = [...antesTxt.matchAll(reData)];
     const data = (datasAntes.length ? datasAntes[datasAntes.length - 1] : depoisTxt.match(/(\d{2})\/(\d{2})\/(\d{4})/) || []).slice(1);
-    notas.push({ titulo: titulo.slice(0, 200), link, codigo, data: data.length ? `${data[2]}-${data[1]}-${data[0]}` : "" });
+    // "Nota Técnica 2026.013 v.1.00 - Publicada em 18/12/2026": a data do título vale mais.
+    const pub = titulo.match(/\s*[-–]?\s*Publicad[ao]\s+em\s+(\d{2})\/(\d{2})\/(\d{4})\s*$/i);
+    const dataFinal = pub ? [pub[1], pub[2], pub[3]] : data;
+    if (pub) titulo = titulo.slice(0, pub.index).trim();
+    notas.push({ titulo: titulo.slice(0, 200), link, codigo, data: dataFinal.length ? `${dataFinal[2]}-${dataFinal[1]}-${dataFinal[0]}` : "" });
   }
   return notas;
+}
+
+function diasEntre(deIso, ateIso) {
+  const d = (iso) => { const [a, m, dd] = iso.split("-").map(Number); return Date.UTC(a, m - 1, dd); };
+  return Math.round((d(ateIso) - d(deIso)) / 864e5);
 }
 
 /** Junta com a leitura anterior: nota nova ganha `vistaEm`; a primeira leitura vira base (sem "nova"). */
@@ -74,7 +83,9 @@ export function juntarNotas(anteriores, lidas, hojeIso, maximo = 60) {
     const velha = antes.get(n.codigo + "|" + n.titulo);
     if (velha) return { ...n, vistaEm: velha.vistaEm || "" };
     if (!primeira) novas.push(n);
-    return { ...n, vistaEm: primeira ? "" : hojeIso };
+    // Na primeira leitura, só conta como nova a nota publicada nos últimos 15 dias.
+    if (primeira) return { ...n, vistaEm: n.data && diasEntre(n.data, hojeIso) <= 15 ? n.data : "" };
+    return { ...n, vistaEm: hojeIso };
   });
   return { itens: itens.slice(0, maximo), novas };
 }
