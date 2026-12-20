@@ -13,15 +13,15 @@ Duas rendas, ambas **sem custo fixo**:
 1. Abre o app. A tela inicial (prazos, novidades oficiais e links) é grátis — é a vitrine.
 2. Toca numa ferramenta → aparece o **Plano Profissional**.
 3. Toca em **Copiar Pix** → cola no app do banco → paga. O dinheiro cai **direto na sua conta**, na hora.
-4. Toca em **Enviar comprovante no WhatsApp** → a mensagem chega pronta para você.
+4. Toca em **Enviar comprovante por e-mail** (ou no WhatsApp, se houver número no `config.js`) → a mensagem chega pronta para você.
 5. Recebe seu **código de acesso**, cola e toca em **Ativar**. Pronto.
 
 ### O que você faz (10 segundos por cliente)
-1. Viu o Pix cair na sua conta e o comprovante no WhatsApp.
+1. Viu o Pix cair na sua conta e o comprovante no seu e-mail (ou WhatsApp).
 2. Abra **https://sergiodamota.github.io/reforma-facil/#licencas** (página escondida, só sua).
 3. Na primeira vez, cole a **chave privada** e marque "Lembrar neste aparelho".
 4. Digite o nome do cliente, escolha **1 mês** ou **1 ano** e toque em **Gerar código**.
-5. Toque em **WhatsApp** → a mensagem com o código e as instruções vai pronta para o cliente.
+5. Abra o e-mail do cliente e toque em **Responder**; cole o código (botão **Copiar**). Ou toque em **E-mail** / **WhatsApp** → a mensagem com o código e as instruções vai pronta.
 
 Não existe "sacar": o Pix já cai na sua conta.
 
@@ -32,7 +32,8 @@ No GitHub, abra o `config.js`, clique no lápis ✏️ e preencha em `venda`:
 pixChave: "sua chave Pix",
 pixNome: "Seu Nome",
 pixCidade: "Sua Cidade",
-whatsapp: "41999990000",
+whatsapp: "",          // opcional: número com código do país, ex.: 595981000000
+email: "seu@email.com", // recebe os comprovantes
 ```
 
 Clique em **Commit changes**. Em 1–2 minutos a cobrança está ligada. **Enquanto a chave Pix estiver vazia, tudo fica grátis.** Preços em `precoMensal` e `precoAnual` (o desconto do anual aparece sozinho no botão).

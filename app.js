@@ -946,9 +946,21 @@ function controleReducao(raiz, aoMudar) {
 
   function atualizarZap() {
     const zap = String(VENDA.whatsapp || "").replace(/\D/g, "");
-    const numero = zap ? (zap.startsWith("55") && zap.length >= 12 ? zap : "55" + zap) : "";
+    // Número com código do país (12+ dígitos) vai como está; só DDD + número recebe o 55 do Brasil.
+    const numero = zap ? (zap.length >= 12 ? zap : "55" + zap) : "";
     const texto = `Olá! Paguei o Plano Profissional ${plano} do Reforma Contábil (${formatarMoeda(valor())}). Segue o comprovante. Meu nome/escritório: `;
-    $("#plano-zap").href = `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+    $("#plano-zap").hidden = !numero;
+    if (numero) $("#plano-zap").href = `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+    const email = String(VENDA.email || "").trim();
+    $("#plano-email").hidden = !email;
+    if (email) {
+      const assunto = `Comprovante — Plano Profissional ${plano} do Reforma Contábil`;
+      const corpo = `${texto}\n\n(Anexe o comprovante do Pix. O código de acesso chega como resposta a este e-mail.)`;
+      $("#plano-email").href = `mailto:${email}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+    }
+    $("#plano-contato-ajuda").textContent = email && numero
+      ? "Você recebe o código de acesso por e-mail ou WhatsApp, pelo canal que usou."
+      : numero ? "Você recebe o código de acesso pelo WhatsApp." : "Você recebe o código de acesso por e-mail, em resposta ao comprovante.";
   }
 
   if (VENDA.precoAnual) {
@@ -1082,6 +1094,7 @@ function controleReducao(raiz, aoMudar) {
       const endereco = location.href.split("#")[0];
       const texto = `Olá, ${nome}! Seu código do Plano Profissional do Reforma Contábil (${validadeTexto}):\n\n${codigo}\n\nComo ativar: abra ${endereco}#plano , cole o código e toque em Ativar.`;
       $("#lic-zap").href = "https://wa.me/?text=" + encodeURIComponent(texto);
+      $("#lic-email").href = `mailto:?subject=${encodeURIComponent("Seu código do Reforma Contábil")}&body=${encodeURIComponent(texto)}`;
       $("#lic-resultado").hidden = false;
       mensagem("");
     } catch {

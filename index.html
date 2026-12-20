@@ -424,8 +424,9 @@
           </li>
           <li>
             <strong>Envie o comprovante</strong>
-            <a class="botao botao-largo" id="plano-zap" href="#" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a>
-            <p class="ajuda">Você recebe o código de acesso pelo WhatsApp.</p>
+            <a class="botao botao-largo" id="plano-email" href="#" hidden>Enviar comprovante por e-mail</a>
+            <a class="botao botao-largo" id="plano-zap" href="#" target="_blank" rel="noopener" hidden>Enviar comprovante no WhatsApp</a>
+            <p class="ajuda" id="plano-contato-ajuda">Você recebe o código de acesso por e-mail.</p>
           </li>
           <li>
             <strong>Cole o código e ative</strong>
@@ -474,6 +475,7 @@
         <textarea id="lic-codigo" rows="4" readonly spellcheck="false"></textarea>
         <div class="linha-botoes">
           <button type="button" class="botao" id="lic-copiar">Copiar</button>
+          <a class="botao" id="lic-email" href="#">E-mail</a>
           <a class="botao" id="lic-zap" href="#" target="_blank" rel="noopener">WhatsApp</a>
         </div>
       </div>
