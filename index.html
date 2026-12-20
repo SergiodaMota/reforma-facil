@@ -29,9 +29,13 @@
     <!-- ===================== Tela inicial ===================== -->
     <section id="tela-inicio" class="tela" data-titulo="Reforma Contábil">
       <header class="cabecalho">
-        <h1 class="titulo-app" tabindex="-1">Reforma Contábil</h1>
+        <div class="linha-titulo">
+          <h1 class="titulo-app" tabindex="-1">Reforma Contábil</h1>
+          <button type="button" class="botao-letra" id="letra-maior" aria-pressed="false">A+ Letra</button>
+        </div>
         <p class="subtitulo">Reforma Tributária na prática, para contadores</p>
       </header>
+      <p class="faixa-alerta" id="inicio-vencimento" role="status" hidden></p>
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
         <a class="item-menu" href="#preco"><span class="item-titulo">Preço novo</span><span class="item-desc">Converte um preço para CBS e IBS</span></a>
@@ -47,6 +51,17 @@
         <button type="button" class="botao botao-largo" id="inicio-instalar" hidden>Instalar o app na tela inicial</button>
         <p class="ajuda" id="instalar-ios" hidden>No iPhone: toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>. O app abre como os outros e funciona sem internet.</p>
       </section>
+
+      <details class="bloco mais-opcoes" id="bloco-checklist">
+        <summary><h2>Checklist da virada para 2027 <span class="contador-novos" id="checklist-progresso"></span></h2></summary>
+        <p class="ajuda">Marque o que já foi feito com cada cliente. Fica guardado só neste aparelho.</p>
+        <ul class="checklist" id="inicio-checklist"></ul>
+        <div class="acoes">
+          <button type="button" class="botao" id="checklist-copiar">Copiar</button>
+          <a class="botao" id="checklist-whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a>
+          <button type="button" class="botao" id="checklist-limpar">Recomeçar</button>
+        </div>
+      </details>
 
       <section class="bloco" id="bloco-planilha" aria-labelledby="titulo-planilha">
         <h2 id="titulo-planilha">Planilha completa da reforma</h2>

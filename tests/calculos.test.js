@@ -5,7 +5,7 @@ import {
   formatarMoedaComSinal, formatarPercentualComSinal,
   calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
   normalizarTexto, buscarCodigos, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades, avisoVencimento, alternarFavorito
 } from "../calculos.js";
 import { CONFIG } from "../config.js";
 
@@ -318,4 +318,22 @@ test("novidades: selo Novo só no que chegou depois da última visita", () => {
   assert.deepEqual(depois.itens.map((n) => n.novo), [true, true, false]);
   assert.equal(depois.vistoAte, "2026-12-19");
   assert.equal(marcarNovidades([], "2026-12-05").vistoAte, "2026-12-05");
+});
+
+test("aviso de vencimento do plano", () => {
+  assert.equal(avisoVencimento("2027-01-31", "2026-12-20"), null);
+  assert.deepEqual(avisoVencimento("2026-12-30", "2026-12-20"), { dias: 10, vencido: false });
+  assert.deepEqual(avisoVencimento("2026-12-20", "2026-12-20"), { dias: 0, vencido: false });
+  assert.deepEqual(avisoVencimento("2026-12-18", "2026-12-20"), { dias: -2, vencido: true });
+  assert.deepEqual(avisoVencimento("2027-03-02", "2027-02-27"), { dias: 3, vencido: false });
+  assert.equal(avisoVencimento("2099-12-31", "2026-12-20"), null);
+  assert.equal(avisoVencimento(undefined, "2026-12-20"), null);
+});
+
+test("favoritos: liga, desliga e mantém o mais recente primeiro", () => {
+  let f = alternarFavorito(null, "200009");
+  f = alternarFavorito(f, "011002");
+  assert.deepEqual(f, ["011002", "200009"]);
+  assert.deepEqual(alternarFavorito(f, "200009"), ["011002"]);
+  assert.equal(alternarFavorito(["a", "b"], "c", 2).length, 2);
 });

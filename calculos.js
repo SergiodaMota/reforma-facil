@@ -350,6 +350,23 @@ function trechosDaPalavra(p) {
   return s ? [p, ...s] : [p];
 }
 
+// Aviso de renovação: null se falta mais que `antecedencia` dias (ou sem validade).
+// Datas no formato AAAA-MM-DD.
+export function avisoVencimento(validade, hojeIso, antecedencia = 10) {
+  if (!validade || !hojeIso) return null;
+  const dia = (iso) => { const [a, m, d] = iso.split("-").map(Number); return Date.UTC(a, m - 1, d); };
+  const dias = Math.round((dia(validade) - dia(hojeIso)) / 864e5);
+  if (dias > antecedencia) return null;
+  return { dias, vencido: dias < 0 };
+}
+
+// Favoritos: liga/desliga um código mantendo a ordem (o mais recente primeiro).
+export function alternarFavorito(lista, codigo, limite = 50) {
+  const atual = Array.isArray(lista) ? lista.filter((c) => typeof c === "string") : [];
+  if (atual.includes(codigo)) return atual.filter((c) => c !== codigo);
+  return [codigo, ...atual].slice(0, limite);
+}
+
 // Novidades publicadas depois da última visita (datas AAAA-MM-DD).
 // Na primeira visita (sem data guardada) nada é marcado como novo.
 export function marcarNovidades(itens, vistoAte) {

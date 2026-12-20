@@ -5,7 +5,8 @@ import {
   parseValor, formatarMoeda, formatarNumero, formatarPercentual, formatarMoedaComSinal,
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs, marcarNovidades
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs, marcarNovidades,
+  avisoVencimento, alternarFavorito
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx } from "./planilha.js";
@@ -95,6 +96,23 @@ function hojeIso() {
   const p = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+
+// Letra maior (preferência guardada no aparelho)
+const CHAVE_LETRA = "reformaFacil.letraGrande.v1";
+function aplicarLetra(grande) {
+  document.documentElement.classList.toggle("letra-grande", grande);
+  const b = document.getElementById("letra-maior");
+  if (b) {
+    b.setAttribute("aria-pressed", String(grande));
+    b.textContent = grande ? "A− Letra" : "A+ Letra";
+  }
+}
+aplicarLetra(armazenamento.ler(CHAVE_LETRA) === true);
+document.getElementById("letra-maior").addEventListener("click", () => {
+  const grande = !document.documentElement.classList.contains("letra-grande");
+  armazenamento.gravar(CHAVE_LETRA, grande);
+  aplicarLetra(grande);
+});
 
 let LICENCA = null;
 if (COBRANCA_ATIVA) {
@@ -889,11 +907,13 @@ function controleReducao(raiz, aoMudar) {
       mensagem("");
       const ativo = COBRANCA_ATIVA && LICENCA && LICENCA.ok;
       $("#plano-ativo").hidden = !ativo;
-      $("#plano-venda").hidden = Boolean(ativo) || !COBRANCA_ATIVA;
+      const renovar = Boolean(ativo) && Boolean(avisoVencimento(LICENCA.validade, hojeIso()));
+      $("#plano-venda").hidden = (Boolean(ativo) && !renovar) || !COBRANCA_ATIVA;
       if (ativo) {
-        $("#plano-ativo-info").textContent = LICENCA.validade >= "2090-01-01"
+        $("#plano-ativo-info").textContent = (LICENCA.validade >= "2090-01-01"
           ? `Para: ${LICENCA.nome} · sem prazo de validade`
-          : `Para: ${LICENCA.nome} · válido até ${dataBr(LICENCA.validade)}`;
+          : `Para: ${LICENCA.nome} · válido até ${dataBr(LICENCA.validade)}`) +
+          (renovar ? " · Para renovar, pague abaixo e cole o código novo." : "");
       } else if (!COBRANCA_ATIVA) {
         mensagem("Tudo liberado: este app ainda não cobra pelo Plano Profissional.");
       } else if (LICENCA && !LICENCA.ok) {
@@ -1036,7 +1056,10 @@ function controleReducao(raiz, aoMudar) {
         <dt>Redução</dt><dd>${esc(x.reducao)}</dd>
         ${x.fundamento ? `<dt>Fundamento legal</dt><dd>${esc(x.fundamento)}</dd>` : ""}
       </dl>
-      <button type="button" class="botao" data-copiar-cartao="${i}">Copiar</button>
+      <div class="linha-botoes">
+        <button type="button" class="botao" data-copiar-cartao="${i}">Copiar</button>
+        <button type="button" class="botao" data-favorito="${i}" aria-pressed="${favoritos.includes(x.cclasstrib)}">${favoritos.includes(x.cclasstrib) ? "★ Salvo" : "☆ Salvar"}</button>
+      </div>
       <div class="linha-botoes linha-usar">
         <button type="button" class="botao" data-usar="preco" data-indice="${i}">Usar no Preço novo</button>
         <button type="button" class="botao" data-usar="lista" data-indice="${i}">Usar na Lista</button>
@@ -1044,13 +1067,20 @@ function controleReducao(raiz, aoMudar) {
     </article>`;
   }
 
+  const CHAVE_FAVORITOS = "reformaFacil.favoritos.v1";
+  let favoritos = armazenamento.ler(CHAVE_FAVORITOS) || [];
+  if (!Array.isArray(favoritos)) favoritos = [];
+
   function buscar() {
     if (!tabela) return;
     const termo = inBusca.value.trim();
-    resultados = termo ? buscarCodigos(tabela, termo, 20) : [];
-    lista.innerHTML = resultados.map(cartaoHtml).join("");
+    resultados = termo
+      ? buscarCodigos(tabela, termo, 20)
+      : favoritos.map((c) => tabela.find((x) => x.cclasstrib === c)).filter(Boolean);
+    lista.innerHTML = (!termo && resultados.length ? '<p class="titulo-favoritos">Seus códigos salvos</p>' : "") +
+      resultados.map(cartaoHtml).join("");
     acoes.hidden = resultados.length === 0;
-    if (!termo) mensagem("");
+    if (!termo) mensagem(resultados.length ? "" : "Dica: toque em ☆ Salvar nos códigos que você mais usa. Eles aparecem aqui.");
     else if (resultados.length === 0) mensagem("Nada encontrado. Tente outra palavra ou só o começo do código.");
     else mensagem(resultados.length === 20 ? "Mostrando os 20 primeiros. Digite mais palavras para refinar." : `${resultados.length} ${resultados.length === 1 ? "resultado" : "resultados"}.`);
   }
@@ -1068,6 +1098,16 @@ function controleReducao(raiz, aoMudar) {
         texto: x.descricao,
       };
       location.hash = "#" + usar.dataset.usar;
+      return;
+    }
+    const fav = ev.target.closest("[data-favorito]");
+    if (fav) {
+      const x = resultados[Number(fav.dataset.favorito)];
+      favoritos = alternarFavorito(favoritos, x.cclasstrib);
+      armazenamento.gravar(CHAVE_FAVORITOS, favoritos);
+      const salvo = favoritos.includes(x.cclasstrib);
+      fav.textContent = salvo ? "★ Salvo" : "☆ Salvar";
+      fav.setAttribute("aria-pressed", String(salvo));
       return;
     }
     const b = ev.target.closest("[data-copiar-cartao]");
@@ -1252,6 +1292,68 @@ $("#inicio-agenda").addEventListener("click", () => {
   const texto = "Olha esse app para a Reforma Tributária: calcula o preço novo com CBS/IBS, converte a tabela de preços, " +
     "apura o crédito do estoque, acha o cClassTrib e traz as novidades oficiais. Funciona no celular: " + endereco;
   $("#inicio-indicar").href = "https://wa.me/?text=" + encodeURIComponent(texto);
+})();
+
+// Aviso de renovação do plano (10 dias antes e depois de vencer)
+(function avisoPlano() {
+  if (!COBRANCA_ATIVA) return;
+  const codigo = armazenamento.ler(CHAVE_LICENCA);
+  const validade = LICENCA && LICENCA.validade;
+  const aviso = codigo && validade ? avisoVencimento(validade, hojeIso()) : null;
+  if (!aviso) return;
+  const el = $("#inicio-vencimento");
+  const quando = aviso.vencido ? `venceu em ${dataBr(validade)}`
+    : aviso.dias === 0 ? "vence hoje"
+    : aviso.dias === 1 ? "vence amanhã"
+    : `vence em ${aviso.dias} dias (${dataBr(validade)})`;
+  el.innerHTML = `Seu acesso ${esc(quando)}. <a href="#plano">Renovar agora</a>`;
+  el.hidden = false;
+})();
+
+// Checklist da virada para 2027 (marcações guardadas no aparelho)
+const CHECKLIST = [
+  "Fazer o inventário do estoque em 31/12/2026 (base do crédito do estoque)",
+  "Conferir se o emissor de notas / ERP já preenche os campos de CBS e IBS",
+  "Definir o cClassTrib e o CST de cada produto e serviço",
+  "Verificar se há direito a redução de alíquota (30%, 60% ou 100%)",
+  "Recalcular a tabela de preços com CBS e IBS",
+  "Revisar contratos e propostas que passam de 2027 (cláusula de reajuste por tributo)",
+  "Simples Nacional: avaliar a opção de recolher CBS e IBS pelo regime regular",
+  "Explicar ao cliente o split payment e a nota fiscal com CBS e IBS",
+];
+const CHAVE_CHECKLIST = "reformaFacil.checklist2027.v1";
+
+function textoChecklist(marcados) {
+  return ["Checklist da virada para 2027 (Reforma Tributária)", "",
+    ...CHECKLIST.map((t, i) => `${marcados[i] ? "[x]" : "[ ]"} ${t}`)].join("\n");
+}
+
+(function checklist() {
+  let marcados = armazenamento.ler(CHAVE_CHECKLIST);
+  if (!Array.isArray(marcados)) marcados = [];
+  const ul = $("#inicio-checklist");
+  function atualizar() {
+    const feitos = CHECKLIST.filter((_, i) => marcados[i]).length;
+    $("#checklist-progresso").textContent = `${feitos} de ${CHECKLIST.length}`;
+    $("#checklist-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(textoChecklist(marcados));
+  }
+  function desenhar() {
+    ul.innerHTML = CHECKLIST.map((t, i) => `<li><label><input type="checkbox" data-item="${i}"${marcados[i] ? " checked" : ""}> <span>${esc(t)}</span></label></li>`).join("");
+    atualizar();
+  }
+  ul.addEventListener("change", (ev) => {
+    const i = Number(ev.target.dataset.item);
+    marcados[i] = ev.target.checked;
+    armazenamento.gravar(CHAVE_CHECKLIST, marcados);
+    atualizar();
+  });
+  $("#checklist-copiar").addEventListener("click", (e) => copiarComFeedback(e.currentTarget, textoChecklist(marcados)));
+  $("#checklist-limpar").addEventListener("click", () => {
+    marcados = [];
+    armazenamento.apagar(CHAVE_CHECKLIST);
+    desenhar();
+  });
+  desenhar();
 })();
 
 // Glossário: termos da reforma em linguagem simples, para copiar ao cliente.

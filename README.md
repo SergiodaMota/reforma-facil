@@ -23,6 +23,14 @@ Quatro ferramentas:
 
 **Instalar o app:** no Android aparece o botão "Instalar o app na tela inicial"; no iPhone, o passo a passo (Compartilhar → Adicionar à Tela de Início).
 
+**Checklist da virada para 2027:** na tela inicial, 8 passos para cada cliente (inventário de 31/12/2026, ERP, cClassTrib, preços, contratos, Simples...), com Copiar, WhatsApp e Recomeçar. Os itens ficam em `CHECKLIST` (app.js).
+
+**Favoritos:** no "Achar o código", o botão ☆ Salvar guarda os códigos mais usados; eles aparecem quando a busca está vazia.
+
+**Aviso de renovação:** 10 dias antes de o código de acesso vencer, a tela inicial avisa e o Plano mostra o Pix para renovar.
+
+**Letra maior:** o botão "A+ Letra" aumenta o texto em todo o app e fica lembrado no aparelho.
+
 E mais: **Planilha completa da reforma** — um botão na tela inicial busca os dados oficiais mais recentes (coletados de hora em hora pelo robô na Receita, na Fazenda e no Senado) e baixa um Excel (.xlsx) com abas: Resumo, Alíquotas, Prazos, Novidades (com link), Códigos cClassTrib (com filtro) e Links oficiais. Montado no próprio aparelho, sem biblioteca e sem servidor (`planilha.js`).
 
 **Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas e a planilha completa — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.
