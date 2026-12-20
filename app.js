@@ -9,7 +9,8 @@ import {
   avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes,
   SERVICOS_PROPOSTA, montarProposta, montarBackup, lerBackup,
   MENSAGENS_CLIENTES, montarMensagem, resumoNovidades,
-  buscarNaLei, trechoDaLei, termosDaLei, buscarNosAnexos, cclasstribDoAnexo
+  buscarNaLei, trechoDaLei, termosDaLei, buscarNosAnexos, cclasstribDoAnexo,
+  OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx, montarAbaHistorico } from "./planilha.js";
@@ -1380,6 +1381,75 @@ function controleReducao(raiz, aoMudar) {
       return `<h1>NCM com redução — anexos da LC 214/2025</h1>
         <p><strong>Consulta:</strong> ${esc(inBusca.value.trim()) || "—"}</p>
         ${resultados.map((r) => `<div class="cartao-impressao">${esc(textoResultado(r)).split("\n").map((l) => `<p>${l}</p>`).join("")}</div>`).join("") || "<p>Nenhum item encontrado nos anexos.</p>"}
+        ${rodapeImpressao()}`;
+    }
+  };
+})();
+
+/* =================================================================== */
+/* Diagnóstico rápido do cliente (regras fixas + artigo da lei)         */
+/* =================================================================== */
+
+(function telaDiagnostico() {
+  const resp = { regime: null, atividade: null, vende: null, estoque: null, receitaAbaixo: true };
+  const opcoes = { ...OPCOES_DIAGNOSTICO, estoque: [[true, "Sim"], [false, "Não"]], receitaAbaixo: [[true, "Sim"], [false, "Não"]] };
+  const caixa = $("#diag-resultado");
+  const acoes = $('[data-acoes="diagnostico"]');
+  let pontos = [];
+
+  $$("[data-diag]").forEach((grupo) => {
+    const campo = grupo.dataset.diag;
+    grupo.innerHTML = opcoes[campo].map(([v, rotulo], i) =>
+      `<button type="button" class="chip" data-valor="${i}" aria-pressed="${String(resp[campo] === v)}">${esc(rotulo)}</button>`).join("");
+    grupo.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-valor]");
+      if (!b) return;
+      resp[campo] = opcoes[campo][Number(b.dataset.valor)][0];
+      $$("[data-valor]", grupo).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      montar();
+    });
+  });
+
+  function cliente() { return $("#diag-cliente").value.trim(); }
+
+  function montar() {
+    $("#diag-campo-receita").hidden = resp.regime !== "rural";
+    const faltam = ["regime", "atividade", "vende", "estoque"].filter((c) => resp[c] === null).length;
+    if (faltam) {
+      pontos = [];
+      caixa.innerHTML = "";
+      acoes.hidden = true;
+      $("#diag-mensagem").textContent = `Falta${faltam > 1 ? "m" : ""} ${faltam} pergunta${faltam > 1 ? "s" : ""}.`;
+      return;
+    }
+    pontos = diagnosticarCliente(resp, CONFIG);
+    $("#diag-mensagem").textContent = `${pontos.length} pontos para ${cliente() || "este cliente"}:`;
+    caixa.innerHTML = pontos.map((p, i) => `<article class="cartao cartao-diag">
+      <p class="cartao-codigo"><span class="num-diag">${i + 1}</span> ${esc(p.titulo)}</p>
+      <p>${esc(p.texto)}</p>
+      <div class="linha-botoes">
+        ${p.artigos.map((a) => `<button type="button" class="botao botao-artigo" data-diag-art="${a}">Art. ${a}</button>`).join("")}
+        ${p.ferramenta ? `<a class="botao" href="${p.ferramenta.hash}">${esc(p.ferramenta.rotulo)} →</a>` : ""}
+      </div>
+    </article>`).join("");
+    acoes.hidden = false;
+  }
+
+  $("#diag-cliente").addEventListener("input", () => { if (pontos.length) $("#diag-mensagem").textContent = `${pontos.length} pontos para ${cliente() || "este cliente"}:`; });
+  caixa.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-diag-art]");
+    if (!b) return;
+    leiPendente = b.dataset.diagArt;
+    location.hash = "#lei";
+  });
+  montar();
+
+  telas.diagnostico = {
+    texto() { return pontos.length ? textoDiagnostico(cliente(), pontos) + "\n\n" + AVISO_TEXTO : ""; },
+    impressao() {
+      return `<h1>Diagnóstico da Reforma Tributária</h1>
+        <p><strong>Cliente:</strong> ${esc(cliente()) || "—"}</p>
+        ${pontos.map((p, i) => `<div class="cartao-impressao"><p><strong>${i + 1}. ${esc(p.titulo)}</strong></p><p>${esc(p.texto)}</p>${p.artigos.length ? `<p><em>Base: LC 214/2025, art. ${p.artigos.join(", ")}.</em></p>` : ""}</div>`).join("")}
         ${rodapeImpressao()}`;
     }
   };

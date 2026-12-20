@@ -787,3 +787,153 @@ export function montarAgendaIcs(prazos, { agora = new Date(), titulo = "Reforma 
   linhas.push("END:VCALENDAR");
   return linhas.map(dobrarLinhaIcs).join("\r\n") + "\r\n";
 }
+
+// ===================================================================
+// Diagnóstico rápido do cliente: regras fixas, cada ponto com o artigo
+// da LC 214/2025 que o sustenta (conferidos no texto oficial).
+// resp: { regime: "mei"|"simples"|"presumido"|"real"|"rural",
+//         atividade: "comercio"|"industria"|"servicos"|"profissao"|"saude"|"educacao"|"alimentos"|"agro",
+//         vende: "consumidor"|"empresas"|"ambos", estoque: bool, receitaAbaixo: bool (só rural) }
+// ===================================================================
+export const OPCOES_DIAGNOSTICO = {
+  regime: [["mei", "MEI"], ["simples", "Simples Nacional"], ["presumido", "Lucro Presumido"], ["real", "Lucro Real"], ["rural", "Produtor rural"]],
+  atividade: [["comercio", "Comércio"], ["industria", "Indústria"], ["servicos", "Serviços em geral"], ["profissao", "Profissão regulamentada"],
+    ["saude", "Saúde"], ["educacao", "Educação"], ["alimentos", "Alimentos"], ["agro", "Agro / insumos"]],
+  vende: [["consumidor", "Consumidor final"], ["empresas", "Empresas"], ["ambos", "Os dois"]],
+};
+
+export function diagnosticarCliente(resp, cfg = {}) {
+  const r = resp || {};
+  const pct = (n) => (Number(n) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+  const pontos = [];
+  const add = (titulo, texto, artigos = [], ferramenta = null) => pontos.push({ titulo, texto, artigos, ferramenta });
+  const regular = r.regime === "presumido" || r.regime === "real" || (r.regime === "rural" && r.receitaAbaixo === false);
+  const naoContribuinte = r.regime === "rural" && r.receitaAbaixo !== false;
+  const paraEmpresas = !naoContribuinte && (r.vende === "empresas" || r.vende === "ambos");
+  const paraConsumidor = !naoContribuinte && (r.vende === "consumidor" || r.vende === "ambos");
+
+  // 1. Regime
+  if (r.regime === "mei" || r.regime === "simples") {
+    add(`Continua no ${r.regime === "mei" ? "MEI" : "Simples Nacional"}`,
+      "O IBS e a CBS são pagos dentro da guia do regime (DAS), conforme a LC 123: a CBS entra no lugar do PIS/Cofins em 2027 e o IBS substitui ICMS e ISS aos poucos até 2033. As regras próprias do regime continuam valendo.",
+      [41]);
+  }
+  if (r.regime === "simples") {
+    if (paraEmpresas) {
+      add("Avaliar: IBS/CBS por fora do Simples",
+        "Hoje o optante do Simples não toma créditos nas compras, e o cliente empresa só toma crédito do valor pago dentro do DAS (art. 47, § 9º). O Simples pode optar por recolher IBS e CBS pelo regime regular (art. 41, § 3º): passa a tomar créditos e o cliente empresa recebe crédito cheio. Para quem vende a empresas, faça a conta das duas formas.",
+        [47, 41], { hash: "#preco", rotulo: "Simular preço" });
+    } else {
+      add("Vende a consumidor final: o crédito do cliente não pesa",
+        "Pessoa física não toma crédito de IBS/CBS. Em geral, ficar com tudo no DAS continua sendo o mais simples; a opção pelo regime regular (art. 41, § 3º) costuma interessar mais a quem vende para empresas.",
+        [41]);
+    }
+  }
+  if (r.regime === "mei") {
+    add("Pessoa física com receita bem pequena",
+      "Quem tem receita bruta abaixo de 50% do limite do MEI e não aderiu ao MEI é nanoempreendedor e não é contribuinte do IBS e da CBS (art. 26, IV). Vale só para informação: o MEI segue com as regras dele.",
+      [26]);
+  }
+  if (r.regime === "rural") {
+    if (r.receitaAbaixo !== false) {
+      add("Produtor rural abaixo de R$ 3,6 milhões: não é contribuinte",
+        "Com receita anual abaixo de R$ 3,6 milhões, o produtor rural não é contribuinte do IBS e da CBS (art. 164). Ele pode optar, a qualquer tempo, pelo regime regular (art. 165) — a opção vale para o ano todo. Passando do limite, vira contribuinte (art. 164, § 2º).",
+        [164, 165]);
+      add("Quem compra dele toma crédito presumido",
+        "A empresa do regime regular que compra do produtor rural não contribuinte pode apropriar crédito presumido (art. 168). É um argumento de venda e de preço: a nota da compra precisa trazer os valores pedidos no artigo.",
+        [168]);
+    } else {
+      add("Produtor rural acima de R$ 3,6 milhões: é contribuinte",
+        "Acima do limite do art. 164, o produtor rural é contribuinte do IBS e da CBS no regime regular: paga sobre as vendas e toma crédito das compras com nota (art. 47).",
+        [164, 47]);
+    }
+  }
+  if (r.regime === "presumido") {
+    add("Sai do PIS/Cofins cumulativo e passa a ter crédito",
+      "No Lucro Presumido o PIS/Cofins era cumulativo (sem crédito). Com a CBS, o regime regular dá crédito do imposto pago nas compras com nota fiscal, exceto uso e consumo pessoal (arts. 47 e 57). Compras com nota passam a valer dinheiro.",
+      [47, 57]);
+  }
+  if (r.regime === "real") {
+    add("Créditos de PIS/Cofins não se perdem",
+      "Os créditos de PIS/Cofins não usados até a extinção continuam válidos e podem ser compensados com a CBS ou ressarcidos (art. 378). Os que vinham por depreciação seguem como crédito presumido de CBS (art. 380). Confira os saldos na escrituração.",
+      [378, 380]);
+  }
+  if (regular) {
+    add("Crédito amplo e split payment",
+      "No regime regular, quase toda compra com nota gera crédito (art. 47). O imposto pode ser retido no pagamento por cartão, Pix ou boleto (split payment, arts. 31 a 35): revise o fluxo de caixa e o cadastro de fornecedores.",
+      [47, 31]);
+  }
+
+  // 2. Estoque
+  if (r.estoque && (r.regime === "presumido" || r.regime === "real")) {
+    add("Crédito presumido sobre o estoque",
+      (r.regime === "presumido"
+        ? "Quem estava no PIS/Cofins cumulativo em 31/12/2026 pode tomar crédito presumido de CBS sobre o estoque de 1º/1/2027 (art. 381, I)."
+        : "No Lucro Real, o crédito presumido de CBS sobre o estoque de 1º/1/2027 vale para os bens comprados com substituição tributária ou monofásico (art. 381, II).")
+        + (cfg.prazoCreditoEstoque ? ` Prazo para apropriar: ${cfg.prazoCreditoEstoque}.` : "")
+        + " Faça o inventário de 31/12/2026 com custo e NCM.",
+      [381], { hash: "#estoque", rotulo: "Calcular o crédito" });
+  } else if (r.estoque && r.regime === "simples") {
+    add("Estoque no Simples",
+      "O crédito presumido do estoque (art. 381) é para o regime regular da CBS. Se o cliente pensa em optar pelo regime regular, veja antes as condições do artigo.",
+      [381]);
+  }
+
+  // 3. Atividade
+  const verNcm = { hash: "#ncm", rotulo: "Conferir NCM/NBS" };
+  if (r.atividade === "profissao") {
+    add("Redução de 30% para profissão regulamentada",
+      "Serviços de profissionais intelectuais com conselho (contador, advogado, engenheiro, administrador etc.) têm 30% de redução (art. 127). Na empresa, só se: sócios habilitados e fiscalizados pelo conselho, sem sócio pessoa jurídica, sem participar de outra empresa e sem atividade fora das habilitações (art. 127, § 1º, II).",
+      [127], { hash: "#preco", rotulo: "Preço com 30%" });
+  } else if (r.atividade === "saude") {
+    add("Saúde: redução de 60%",
+      "Os serviços de saúde do Anexo III têm redução de 60% (art. 130). Confira a NBS de cada serviço.", [130], verNcm);
+  } else if (r.atividade === "educacao") {
+    add("Educação: redução de 60%",
+      "Os serviços de educação do Anexo II têm redução de 60% (art. 129) — só sobre a mensalidade do serviço listado, não sobre outras vendas da escola.", [129], verNcm);
+  } else if (r.atividade === "alimentos") {
+    add("Alimentos: veja se é cesta básica ou hortifrúti",
+      "Itens da Cesta Básica Nacional (Anexo I) e hortícolas, frutas e ovos (Anexo XV) têm alíquota zero (arts. 125 e 148); outros alimentos podem ter 60% (Anexo VII). Confira o NCM de cada produto.",
+      [125, 148], verNcm);
+  } else if (r.atividade === "agro" || r.regime === "rural") {
+    add("Insumos agropecuários: redução de 60%",
+      "Adubos, sementes, rações, defensivos e outros insumos do Anexo IX têm redução de 60% (art. 138). Alimentos da cesta básica e hortifrúti têm alíquota zero (arts. 125 e 148). Confira o NCM.",
+      [138, 125, 148], verNcm);
+  } else if (r.atividade === "comercio" || r.atividade === "industria") {
+    add("Confira o NCM de cada produto",
+      "Alguns produtos têm redução de 30%, 60% ou alíquota zero nos Anexos I a XV da lei. Os demais pagam a alíquota cheia. Vale revisar o cadastro de produtos (NCM e cClassTrib).",
+      [], verNcm);
+  } else if (r.atividade === "servicos") {
+    add("Serviço em geral: alíquota cheia",
+      "Sem redução específica, o serviço paga a alíquota cheia. Se o serviço tiver NBS de saúde, educação ou outro anexo, confira antes.",
+      [], verNcm);
+  }
+
+  // 4. Clientes
+  if (paraConsumidor) {
+    add("Preço para o consumidor final",
+      `${regular ? "O imposto passa a ser calculado “por fora” e aparece na nota. " : ""}Recalcule a tabela de preços para 2027 (CBS de ${pct(cfg.cbs || 0)} e IBS em teste, arts. 344 e 347).`,
+      [344, 347], { hash: "#preco", rotulo: "Recalcular preços" });
+  }
+  if (paraEmpresas) {
+    add("Cliente empresa vai olhar o crédito",
+      "Quem compra para revender ou produzir só toma crédito do que vier destacado na nota (art. 47). Notas com cClassTrib e IBS/CBS corretos viram argumento de venda.",
+      [47], { hash: "#codigo", rotulo: "Achar o cClassTrib" });
+  }
+
+  // 5. Calendário
+  add("Calendário",
+    `2026 é ano de teste (CBS 0,9% e IBS 0,1%, arts. 346 e 343). Em 2027 a CBS passa a valer de verdade (art. 347), com ${pct(cfg.cbs || 0)}, e o IBS segue em teste em 2027 e 2028 (art. 344).`,
+    [346, 343, 347, 344]);
+  return pontos;
+}
+
+export function textoDiagnostico(nome, pontos) {
+  const linhas = [`Diagnóstico da Reforma Tributária${nome ? ` — ${nome}` : ""}`, ""];
+  pontos.forEach((p, i) => {
+    linhas.push(`${i + 1}. ${p.titulo}`, p.texto);
+    if (p.artigos.length) linhas.push(`Base: LC 214/2025, art. ${p.artigos.join(", ")}.`);
+    linhas.push("");
+  });
+  return linhas.join("\n").trim();
+}

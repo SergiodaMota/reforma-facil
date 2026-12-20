@@ -431,3 +431,47 @@ test("resumo das novidades: limita o tamanho da mensagem", () => {
   assert.equal((r.texto.match(/^• /gm) || []).length, 8);
   assert.match(r.texto, /… e mais 3 notícias da semana\.$/);
 });
+
+test("diagnóstico: Simples que vende a empresas recebe o ponto da opção pelo regime regular", async () => {
+  const { diagnosticarCliente } = await import("../calculos.js");
+  const p = diagnosticarCliente({ regime: "simples", atividade: "comercio", vende: "empresas", estoque: true }, CONFIG);
+  const t = p.map((x) => x.titulo).join(" | ");
+  assert.match(t, /por fora do Simples/);
+  assert.match(t, /Estoque no Simples/);
+  assert.ok(p.find((x) => /por fora/.test(x.titulo)).artigos.includes(47));
+});
+
+test("diagnóstico: produtor rural pequeno não é contribuinte e não recebe ponto de nota com crédito", async () => {
+  const { diagnosticarCliente } = await import("../calculos.js");
+  const p = diagnosticarCliente({ regime: "rural", atividade: "agro", vende: "empresas", estoque: false, receitaAbaixo: true }, CONFIG);
+  const t = p.map((x) => x.titulo).join(" | ");
+  assert.match(t, /não é contribuinte/);
+  assert.match(t, /crédito presumido/);
+  assert.match(t, /Insumos agropecuários/);
+  assert.doesNotMatch(t, /Cliente empresa/);
+  const grande = diagnosticarCliente({ regime: "rural", atividade: "agro", vende: "empresas", estoque: false, receitaAbaixo: false }, CONFIG);
+  assert.match(grande.map((x) => x.titulo).join(" | "), /é contribuinte/);
+});
+
+test("diagnóstico: todo artigo citado existe no texto da lei", async () => {
+  const { diagnosticarCliente, OPCOES_DIAGNOSTICO: O } = await import("../calculos.js");
+  const { readFileSync } = await import("node:fs");
+  const lei = JSON.parse(readFileSync(new URL("../data/lc214.json", import.meta.url), "utf8"));
+  const existe = new Set(lei.artigos.map((a) => String(a.n)));
+  for (const [regime] of O.regime) for (const [atividade] of O.atividade) for (const [vende] of O.vende)
+    for (const estoque of [true, false]) for (const receitaAbaixo of [true, false]) {
+      const p = diagnosticarCliente({ regime, atividade, vende, estoque, receitaAbaixo }, CONFIG);
+      assert.ok(p.length >= 2);
+      for (const x of p) for (const a of x.artigos) assert.ok(existe.has(String(a)), `art. ${a}`);
+    }
+});
+
+test("diagnóstico: Lucro Presumido com estoque usa o art. 381, I e o prazo do config", async () => {
+  const { diagnosticarCliente, textoDiagnostico } = await import("../calculos.js");
+  const p = diagnosticarCliente({ regime: "presumido", atividade: "comercio", vende: "consumidor", estoque: true }, CONFIG);
+  const est = p.find((x) => /estoque/.test(x.titulo));
+  assert.match(est.texto, /art\. 381, I\)/);
+  assert.ok(est.texto.includes(CONFIG.prazoCreditoEstoque));
+  assert.equal(est.ferramenta.hash, "#estoque");
+  assert.match(textoDiagnostico("Contabilidade Exemplo", p), /^Diagnóstico da Reforma Tributária — Contabilidade Exemplo/);
+});

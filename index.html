@@ -40,6 +40,7 @@
       <p class="faixa-alerta" id="inicio-vencimento" role="status" hidden></p>
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
       <nav class="menu" aria-label="Ferramentas">
+        <a class="item-menu" href="#diagnostico"><span class="item-titulo">Diagnóstico do cliente</span><span class="item-desc">4 perguntas: o que muda para ele, com o artigo da lei</span></a>
         <a class="item-menu" href="#preco"><span class="item-titulo">Preço novo</span><span class="item-desc">Converte um preço para CBS e IBS</span></a>
         <a class="item-menu" href="#lista"><span class="item-titulo">Lista de preços</span><span class="item-desc">A tabela inteira do cliente de uma vez</span></a>
         <a class="item-menu" href="#estoque"><span class="item-titulo">Crédito do estoque</span><span class="item-desc">Crédito presumido com memória em PDF</span></a>
@@ -485,6 +486,47 @@
     </section>
 
     <!-- ===================== NCM com redução ===================== -->
+    <!-- ===================== Diagnóstico do cliente ===================== -->
+    <section id="tela-diagnostico" class="tela" data-titulo="Diagnóstico do cliente" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Diagnóstico do cliente</h1>
+      <p class="ajuda">Responda 4 perguntas e veja o que a reforma muda para o cliente, com o artigo da LC 214/2025 de cada ponto.</p>
+
+      <div class="campo">
+        <label for="diag-cliente">Cliente <span class="rotulo-extra">(opcional)</span></label>
+        <input id="diag-cliente" type="text" autocomplete="off" maxlength="80" placeholder="Nome da empresa ou pessoa">
+      </div>
+      <fieldset class="campo">
+        <legend>1. Regime hoje</legend>
+        <div class="lista-clientes" data-diag="regime"></div>
+      </fieldset>
+      <fieldset class="campo" id="diag-campo-receita" hidden>
+        <legend>Receita no ano abaixo de R$ 3,6 milhões?</legend>
+        <div class="lista-clientes" data-diag="receitaAbaixo"></div>
+      </fieldset>
+      <fieldset class="campo">
+        <legend>2. Atividade principal</legend>
+        <div class="lista-clientes" data-diag="atividade"></div>
+      </fieldset>
+      <fieldset class="campo">
+        <legend>3. Vende principalmente para</legend>
+        <div class="lista-clientes" data-diag="vende"></div>
+      </fieldset>
+      <fieldset class="campo">
+        <legend>4. Tem estoque de mercadorias?</legend>
+        <div class="lista-clientes" data-diag="estoque"></div>
+      </fieldset>
+
+      <p class="mensagem" id="diag-mensagem" role="status"></p>
+      <div id="diag-resultado" class="cartoes"></div>
+      <div class="acoes" data-acoes="diagnostico" hidden>
+        <button type="button" class="botao" data-acao="copiar">Copiar</button>
+        <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
+        <button type="button" class="botao" data-acao="pdf">PDF</button>
+      </div>
+      <footer class="rodape">Orientação inicial com base na LC 214/2025 — confira o artigo antes de decidir. <span data-versao-regras></span></footer>
+    </section>
+
     <section id="tela-ncm" class="tela" data-titulo="NCM com redução?" hidden>
       <a class="voltar" href="#">← Voltar</a>
       <h1 tabindex="-1">NCM com redução?</h1>
@@ -560,6 +602,7 @@
       <dl class="tabela-sobre">
         <dt>“Quanto vai ficar meu preço?”</dt><dd><a href="#preco">Preço novo</a>: converte o preço de hoje para CBS e IBS e compara com e sem redução.</dd>
         <dt>Tabela de preços do cliente</dt><dd><a href="#lista">Lista de preços</a>: a tabela inteira de uma vez.</dd>
+        <dt>“O que muda para este cliente?”</dt><dd><a href="#diagnostico">Diagnóstico do cliente</a>: 4 perguntas e um relatório com o artigo da lei de cada ponto, pronto para enviar.</dd>
         <dt>“Esse NCM tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a>: anexos da lei com artigo, redução e cClassTrib.</dd>
         <dt>Achar o cClassTrib</dt><dd><a href="#codigo">Achar o código</a>: busca por “remédio”, “escola”, “aluguel”…</dd>
         <dt>Crédito do estoque</dt><dd><a href="#estoque">Crédito do estoque</a>: cálculo com memória em PDF.</dd>
