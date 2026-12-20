@@ -1076,3 +1076,137 @@ export function simularOpcaoSimples(e) {
     recomendacao: diferenca > limiar ? "regular" : diferenca < -limiar ? "simples" : "empate",
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Assistente (sem IA): entende o pedido por regras e diz o que fazer  */
+/* ------------------------------------------------------------------ */
+
+// Glossário: termos da reforma em linguagem simples, para copiar ao cliente.
+export const GLOSSARIO = [
+  ["CBS", "Contribuição sobre Bens e Serviços. Federal. Substitui PIS e Cofins."],
+  ["IBS", "Imposto sobre Bens e Serviços. De estados e municípios. Substitui ICMS e ISS aos poucos, de 2029 a 2032."],
+  ["IS", "Imposto Seletivo. Federal. Cobrado sobre produtos prejudiciais à saúde ou ao meio ambiente, como cigarro e bebida alcoólica."],
+  ["IVA dual", "Nome do modelo novo: dois impostos sobre consumo (CBS e IBS) com as mesmas regras."],
+  ["Por fora", "CBS e IBS não entram na própria base de cálculo: aparecem separados do preço, somados no fim."],
+  ["Não cumulatividade", "O imposto pago nas compras vira crédito para abater do imposto das vendas."],
+  ["cClassTrib", "Código de 6 dígitos da classificação tributária de cada item na nota fiscal. Diz se o item tem tributação integral, redução, isenção etc."],
+  ["CST", "Código de Situação Tributária do IBS e da CBS: são os 3 primeiros dígitos do cClassTrib."],
+  ["Redução de alíquota", "Alguns bens e serviços pagam 30%, 60% ou 100% menos de CBS e IBS (saúde, educação, alimentos, entre outros)."],
+  ["Split payment", "Pagamento dividido: no Pix, cartão ou boleto, a parte do imposto vai direto para o governo."],
+  ["Crédito do estoque", "Crédito presumido sobre o estoque comprado no País e existente em 31/12/2026, usado em parcelas."],
+  ["Cashback", "Devolução de parte da CBS e do IBS a famílias de baixa renda inscritas no CadÚnico."],
+  ["Período de transição", "De 2026 a 2032 os tributos antigos e os novos convivem. O sistema novo fica completo em 2033."],
+];
+
+// Termo do glossário citado no texto (o mais longo que aparecer como palavra inteira).
+export function termoDoGlossario(texto) {
+  const t = ` ${normalizarTexto(texto).replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ")} `;
+  let achado = null;
+  for (const g of GLOSSARIO) {
+    const alvo = normalizarTexto(g[0]);
+    if (t.includes(` ${alvo} `) && (!achado || alvo.length > normalizarTexto(achado[0]).length)) achado = g;
+  }
+  return achado;
+}
+
+const PALAVRAS_VAZIAS = new Set(("a o as os e de da do das dos em no na nos nas um uma uns umas para pra pro por com sem que qual quais " +
+  "como sobre eh e me quero queria saber preciso ver mostrar mostra mostre diga diz fala fale tem ter existe ha onde " +
+  "lei lc 214 artigo artigos procurar procura busca buscar pesquisar pesquisa achar acha encontrar significa significado o que").split(" "));
+
+// Tira as palavras de ligação ("o que é", "qual", "para"…) e deixa só o assunto.
+export function limparPergunta(texto) {
+  return normalizarTexto(texto).replace(/[?!.,;:"“”()]/g, " ").split(" ")
+    .filter((p) => p && !PALAVRAS_VAZIAS.has(p)).join(" ");
+}
+
+const ROTAS_ASSISTENTE = [
+  { tela: "xml", re: /\b(xml|nota fiscal|notas fiscais|nf-?e|conferir nota|conferir notas|danfe)\b/ },
+  { tela: "estoque", re: /\b(estoque|inventario)\b/ },
+  { tela: "diagnostico", re: /\b(diagnostico|o que muda para|muda para o cliente|muda para meu cliente)\b/ },
+  { tela: "simples", re: /\b(simples nacional|simples|optante|mei)\b/ },
+  { tela: "proposta", re: /\b(proposta|honorario|honorarios|orcamento|cobrar do cliente)\b/ },
+  { tela: "clientes", re: /\b(carteira|meus clientes|clientes pendentes|pendencias|pendente)\b/ },
+  { tela: "lista", re: /\b(lista de precos|tabela de precos|varios precos)\b/ },
+  { tela: "ncm-lote", re: /\b(planilha|lote|varios produtos|cadastro de produtos)\b/ },
+];
+
+/**
+ * Lê o pedido e devolve o que o assistente deve fazer:
+ * { tipo: "artigo"|"preco"|"ncm"|"nbs"|"codigo"|"prazos"|"mensagem"|"novidades"|"ir"|"definicao"|"busca"|"vazio", ... }
+ */
+export function interpretarPedido(texto) {
+  const bruto = String(texto ?? "").trim();
+  const t = normalizarTexto(bruto);
+  if (!t) return { tipo: "vazio" };
+
+  const art = t.match(/\bart(?:igo|\.)?\s*(\d{1,3})\s*(?:[ºo°])?\s*(?:-\s*([a-z])\b)?/);
+  if (art) return { tipo: "artigo", numero: art[1] + (art[2] ? "-" + art[2].toUpperCase() : "") };
+
+  if (/\b(preco|precos|converter|converte|conversao|quanto fica|quanto vai ficar|reajust)/.test(t) && !/\b(lista|tabela|varios)\b/.test(t)) {
+    let resto = t;
+    let reducao = 0;
+    if (/aliquota zero|\bzero\b/.test(resto)) reducao = 100;
+    const pct = resto.match(/(?:redu\w*\s*(?:de\s*)?)?(\d{1,3}(?:,\d+)?)\s*%/) || resto.match(/redu\w*\s*(?:de\s*)?(\d{1,3})\b/);
+    if (pct) { reducao = Math.min(100, parseValor(pct[1]) || 0); resto = resto.replace(pct[0], " "); }
+    const num = resto.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)/);
+    const valor = num ? parseValor(num[1]) : NaN;
+    if (Number.isFinite(valor) && valor > 0) {
+      return { tipo: "preco", valor, regime: /presumid|cumulativ/.test(t) ? "presumido" : "real", reducao };
+    }
+  }
+
+  const nbs = bruto.match(/\b1\.\d{4}(?:\.\d{2}){0,2}\b/);
+  if (nbs && /\bnbs\b|servic/.test(t)) return { tipo: "nbs", termo: nbs[0] };
+
+  const ncm = bruto.match(/\b\d{4}\.\d{2}(?:\.\d{2})?\b|\b\d{8}\b/);
+  if (ncm) return { tipo: "ncm", termo: ncm[0] };
+
+  const cod = t.match(/\b(\d{6})\b/) || (/\bcst\b/.test(t) && t.match(/\b(\d{3})\b/));
+  if (cod) return { tipo: "codigo", termo: cod[1] };
+  if (/\b(cclasstrib|classtrib|cst|classificacao tributaria|codigo)\b/.test(t)) {
+    const termo = limparPergunta(t.replace(/\b(cclasstrib|classtrib|cst|classificacao tributaria|codigo|qual o)\b/g, " "));
+    if (termo) return { tipo: "codigo", termo };
+  }
+  if (/\bncm\b/.test(t)) {
+    const termo = limparPergunta(t.replace(/\bncm\b/g, " ").replace(/\b(reducao|redução|com|tem|anexo)\b/g, " "));
+    if (termo) return { tipo: "ncm", termo };
+  }
+
+  if (/\b(prazo|prazos|calendario|cronograma|quando|vencimento|datas)\b/.test(t)) return { tipo: "prazos" };
+  if (/\b(mensagem|mensagens|whatsapp|avisar|comunicado|texto para o cliente|texto pro cliente)\b/.test(t)) {
+    return { tipo: "mensagem", termo: limparPergunta(t.replace(/\b(mensagem|mensagens|whatsapp|avisar|comunicado|cliente|clientes|texto)\b/g, " ")) };
+  }
+  if (/\b(novidade|novidades|noticia|noticias|nota tecnica|notas tecnicas|o que saiu|atualizac)/.test(t)) return { tipo: "novidades" };
+
+  for (const r of ROTAS_ASSISTENTE) if (r.re.test(t)) return { tipo: "ir", tela: r.tela };
+
+  const glossario = termoDoGlossario(t);
+  const termo = limparPergunta(t);
+  if (/\b(o que e|o que eh|o que significa|significado|que e|defini)/.test(t) || (glossario && normalizarTexto(glossario[0]) === termo)) {
+    return { tipo: "definicao", termo: termo || t, glossario };
+  }
+  return { tipo: "busca", termo: termo || t, glossario };
+}
+
+// Próximos prazos com "faltam X dias" (datas AAAA-MM-DD).
+export function textoPrazos(prazos, hojeIso) {
+  const dia = (iso) => Date.UTC(...iso.split("-").map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
+  return (Array.isArray(prazos) ? prazos : []).map((p) => {
+    const dias = Math.round((dia(p.data) - dia(hojeIso)) / 86400000);
+    const quando = dias > 1 ? `faltam ${dias} dias` : dias === 1 ? "é amanhã" : dias === 0 ? "é hoje" : "já começou";
+    return { data: p.data.split("-").reverse().join("/"), texto: p.texto, quando, dias };
+  });
+}
+
+// Mensagem pronta que mais combina com o pedido (ou null).
+export function acharMensagem(termo) {
+  const palavras = normalizarTexto(termo).split(" ").filter((p) => p.length >= 3);
+  if (!palavras.length) return null;
+  let melhor = null, pontos = 0;
+  for (const m of MENSAGENS_CLIENTES) {
+    const alvo = normalizarTexto(m.titulo + " " + m.texto);
+    const p = palavras.filter((x) => alvo.includes(x.length >= 7 ? x.slice(0, -2) : x)).length;
+    if (p > pontos) { melhor = m; pontos = p; }
+  }
+  return melhor;
+}

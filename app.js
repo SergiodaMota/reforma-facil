@@ -11,7 +11,8 @@ import {
   MENSAGENS_CLIENTES, montarMensagem, resumoNovidades,
   buscarNaLei, trechoDaLei, termosDaLei, buscarNosAnexos, cclasstribDoAnexo,
   OPCOES_DIAGNOSTICO, diagnosticarCliente, textoDiagnostico, classificarLote,
-  lerCarteira, resumoCarteira, simularOpcaoSimples
+  lerCarteira, resumoCarteira, simularOpcaoSimples,
+  GLOSSARIO, interpretarPedido, textoPrazos, acharMensagem, termoDoGlossario
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { lerNfe, conferirNfe, abaConferencia } from "./nfe.js";
@@ -95,7 +96,7 @@ const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
 const CHAVE_LICENCA = "reformaFacil.licenca.v1";
 const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
 const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
-const FERRAMENTAS = ["preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm", "xml", "clientes", "simples"]; // só abrem com o plano
+const FERRAMENTAS = ["assistente", "preco", "lista", "estoque", "codigo", "proposta", "lei", "ncm", "xml", "clientes", "simples"]; // só abrem com o plano
 
 function hojeIso() {
   const d = new Date();
@@ -2422,22 +2423,6 @@ function textoChecklist(marcados, cliente) {
   desenhar();
 })();
 
-// Glossário: termos da reforma em linguagem simples, para copiar ao cliente.
-const GLOSSARIO = [
-  ["CBS", "Contribuição sobre Bens e Serviços. Federal. Substitui PIS e Cofins."],
-  ["IBS", "Imposto sobre Bens e Serviços. De estados e municípios. Substitui ICMS e ISS aos poucos, de 2029 a 2032."],
-  ["IS", "Imposto Seletivo. Federal. Cobrado sobre produtos prejudiciais à saúde ou ao meio ambiente, como cigarro e bebida alcoólica."],
-  ["IVA dual", "Nome do modelo novo: dois impostos sobre consumo (CBS e IBS) com as mesmas regras."],
-  ["Por fora", "CBS e IBS não entram na própria base de cálculo: aparecem separados do preço, somados no fim."],
-  ["Não cumulatividade", "O imposto pago nas compras vira crédito para abater do imposto das vendas."],
-  ["cClassTrib", "Código de 6 dígitos da classificação tributária de cada item na nota fiscal. Diz se o item tem tributação integral, redução, isenção etc."],
-  ["CST", "Código de Situação Tributária do IBS e da CBS: são os 3 primeiros dígitos do cClassTrib."],
-  ["Redução de alíquota", "Alguns bens e serviços pagam 30%, 60% ou 100% menos de CBS e IBS (saúde, educação, alimentos, entre outros)."],
-  ["Split payment", "Pagamento dividido: no Pix, cartão ou boleto, a parte do imposto vai direto para o governo."],
-  ["Crédito do estoque", "Crédito presumido sobre o estoque comprado no País e existente em 31/12/2026, usado em parcelas."],
-  ["Cashback", "Devolução de parte da CBS e do IBS a famílias de baixa renda inscritas no CadÚnico."],
-  ["Período de transição", "De 2026 a 2032 os tributos antigos e os novos convivem. O sistema novo fica completo em 2033."],
-];
 
 function textoGlossario() {
   return ["Reforma Tributária — o que significa cada termo", "", ...GLOSSARIO.map(([t, d]) => `• ${t}: ${d}`)].join("\n");
@@ -2474,6 +2459,303 @@ function textoGlossario() {
     $("#bloco-instalar").hidden = true;
   });
   window.addEventListener("appinstalled", () => { $("#bloco-instalar").hidden = true; });
+})();
+
+/* =================================================================== */
+/* Assistente: entende o pedido (regras, sem IA) e entrega o resultado  */
+/* =================================================================== */
+
+let assistentePendente = null;
+
+(function assistente() {
+  const form = $("#assist-form");
+  const inPergunta = $("#assist-pergunta");
+  const conversa = $("#assist-conversa");
+  const respostas = [];
+  const cache = {};
+  const ARQUIVOS = { lei: "data/lc214.json", anexos: "data/anexos-lc214.json", tabela: "data/cclasstrib.json", novidades: "data/novidades.json" };
+  const SEM_DADOS = "<p>Não consegui carregar os dados. Abra o app com internet uma vez para guardar no aparelho.</p>";
+
+  function dados(nome) {
+    if (!cache[nome]) {
+      cache[nome] = buscarJson(ARQUIVOS[nome]).then((d) => {
+        if (!d) { delete cache[nome]; return null; }
+        if (nome === "lei") d.artigos.forEach((a) => { a._busca = normalizarTexto(a.texto + " " + (a.contexto || "")); });
+        if (nome === "tabela") {
+          return (Array.isArray(d) ? d : (d.itens || [])).map((x) => ({
+            ...x,
+            reducao: x.reducao || descreverReducao(x.pRedIBS, x.pRedCBS),
+            _busca: normalizarTexto(`${x.nome || ""} ${x.descricao || ""}`),
+          }));
+        }
+        return d;
+      });
+    }
+    return cache[nome];
+  }
+
+  // Abre a ferramenta com o campo já preenchido.
+  function abrirCom(tela, seletor, valor) {
+    return () => {
+      if (seletor) $(seletor).value = valor;
+      location.hash = "#" + tela;
+      if (seletor) setTimeout(() => $(seletor).dispatchEvent(new Event("input")), 60);
+    };
+  }
+
+  const textoReducao = (a) => (a.reducao === 100 ? "Alíquota zero" : `Redução de ${a.reducao}%`);
+  const lista = (itens) => `<ul class="assist-lista">${itens.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+
+  const IR = {
+    xml: ["Conferir nota fiscal (XML)", "Escolha os XML das notas (até 200 de uma vez). O app confere CST, cClassTrib, alíquotas e valores de IBS/CBS e aponta cada erro."],
+    estoque: ["Crédito do estoque", `Cole ou envie o inventário de 31/12/2026 e o app calcula o crédito presumido, com memória de cálculo em PDF. Prazo para apropriar: ${CONFIG.prazoCreditoEstoque || "30/06/2027"}.`],
+    diagnostico: ["Diagnóstico do cliente", "Responda 4 perguntas sobre o cliente e sai um relatório do que muda para ele, com o artigo da lei de cada ponto."],
+    simples: ["Simples: IBS/CBS por fora?", "Com o faturamento, as compras e o DAS do cliente, o app compara ficar só no Simples ou recolher IBS/CBS por fora (regime regular)."],
+    proposta: ["Proposta de honorários", "Monte a proposta da consultoria da reforma e mande em PDF ou WhatsApp."],
+    clientes: ["Carteira de clientes", "Veja quem está pendente no checklist da reforma, de uma olhada só, e baixe em Excel."],
+    lista: ["Lista de preços", "Cole a tabela de preços do cliente e converta tudo para CBS e IBS de uma vez."],
+    "ncm-lote": ["NCM em lote", "Envie a planilha de produtos do cliente (Excel ou CSV) e o app marca quais NCM têm redução de IBS/CBS."],
+  };
+
+  async function responder(p) {
+    if (p.tipo === "artigo") {
+      const lei = await dados("lei");
+      if (!lei) return { titulo: `Art. ${p.numero}`, html: SEM_DADOS };
+      const a = lei.artigos.find((x) => x.n === p.numero);
+      if (!a) return { titulo: `Art. ${p.numero}`, html: "<p>Não achei esse artigo em vigor na LC 214/2025.</p>" };
+      return {
+        titulo: `${a.rotulo} da LC 214/2025`,
+        html: `${a.contexto ? `<p class="contexto-lei">${esc(a.contexto)}</p>` : ""}<p class="assist-texto-lei">${esc(a.texto)}</p>`,
+        texto: `LC 214/2025 — ${a.rotulo}\n${a.texto}\nFonte: ${lei.url}`,
+        abrir: { rotulo: "Abrir na consulta da lei", fn: () => { leiPendente = a.n; location.hash = "#lei"; } },
+      };
+    }
+
+    if (p.tipo === "preco") {
+      const r = calcularPrecoNovo(p.valor, p.regime, { reducao: { cbs: p.reducao, ibs: p.reducao } });
+      const regime = p.regime === "presumido" ? "Lucro Presumido" : "Lucro Real";
+      const linhas = [
+        ["Preço atual", formatarMoeda(r.precoAtual)],
+        [`Sem PIS/Cofins (${formatarPercentual(r.aliqPisCofins)})`, formatarMoeda(r.liquido)],
+        [`CBS (${formatarPercentual(r.aliqCbs)})`, formatarMoeda(r.cbs)],
+        [`IBS (${formatarPercentual(r.aliqIbs)})`, formatarMoeda(r.ibs)],
+        ["Preço novo", formatarMoeda(r.precoNovo)],
+        ["Diferença", `${formatarMoedaComSinal(r.diferenca)} (${formatarPercentualComSinal(r.diferencaPct)})`],
+      ];
+      const red = p.reducao ? ` · ${p.reducao === 100 ? "alíquota zero" : `redução de ${formatarNumero(p.reducao, 0)}%`}` : "";
+      return {
+        titulo: `Preço novo: ${formatarMoeda(r.precoNovo)}`,
+        html: `<p class="ajuda">${regime}${red}. Mesma margem, tirando PIS/Cofins e somando CBS e IBS.</p>
+          <ul class="detalhes">${linhas.map(([a, b]) => `<li><span>${esc(a)}</span> <strong>${esc(b)}</strong></li>`).join("")}</ul>`,
+        texto: [`Preço novo (${regime}${red})`, ...linhas.map(([a, b]) => `${a}: ${b}`), AVISO_TEXTO].join("\n"),
+        abrir: {
+          rotulo: "Abrir no Preço novo",
+          fn: () => {
+            $("#preco-atual").value = formatarNumero(p.valor, 2);
+            location.hash = "#preco";
+            setTimeout(() => {
+              $(`#tela-preco [data-regime="${p.regime}"]`).click();
+              const b = $(`#tela-preco [data-red="${p.reducao}"]`);
+              if (b) b.click();
+              $("#preco-atual").dispatchEvent(new Event("input"));
+            }, 60);
+          },
+        },
+      };
+    }
+
+    if (p.tipo === "ncm" || p.tipo === "nbs") {
+      const [d, tabela] = await Promise.all([dados("anexos"), dados("tabela")]);
+      if (!d) return { titulo: p.termo, html: SEM_DADOS };
+      const res = buscarNosAnexos(d.anexos, p.termo, 5);
+      const codigo = /\d/.test(p.termo);
+      const abrir = { rotulo: "Abrir no NCM com redução?", fn: abrirCom("ncm", "#ncm-busca", p.termo) };
+      if (!res.length) {
+        const msg = codigo
+          ? `Não está nos anexos com redução (I a XV) da LC 214/2025. Em regra, paga IBS e CBS cheios. Confira se não cai em regime específico.`
+          : `Não achei “${p.termo}” nos anexos com redução. Tente pelo código ${p.tipo === "nbs" ? "NBS" : "NCM"}.`;
+        return { titulo: `${p.tipo.toUpperCase()} ${p.termo}`, html: `<p>${esc(msg)}</p>`, texto: `${p.tipo.toUpperCase()} ${p.termo}: ${msg}`, abrir };
+      }
+      const partes = res.map((r) => {
+        const cc = cclasstribDoAnexo(tabela || [], r.anexo.romano).map((c) => c.cclasstrib);
+        return {
+          html: `<strong>Anexo ${esc(r.anexo.romano)} — ${esc(textoReducao(r.anexo))}</strong>${r.anexo.artigo ? ` (art. ${esc(r.anexo.artigo)})` : ""}<br>${esc(r.item.texto)}${cc.length ? `<br><small>cClassTrib: ${esc(cc.join(", "))}</small>` : ""}${r.item.ressalva ? "<br><small>Atenção: confira as condições do item.</small>" : ""}`,
+          texto: `Anexo ${r.anexo.romano} — ${textoReducao(r.anexo)}${r.anexo.artigo ? ` (art. ${r.anexo.artigo})` : ""}\n${r.item.texto}${cc.length ? `\ncClassTrib: ${cc.join(", ")}` : ""}`,
+        };
+      });
+      return {
+        titulo: `${p.tipo.toUpperCase()} ${p.termo}: ${textoReducao(res[0].anexo).toLowerCase()}`,
+        html: lista(partes.map((x) => x.html)),
+        texto: [`${p.tipo.toUpperCase()} ${p.termo} — LC 214/2025`, "", ...partes.map((x) => x.texto + "\n"), AVISO_TEXTO].join("\n"),
+        abrir,
+      };
+    }
+
+    if (p.tipo === "codigo") {
+      const tabela = await dados("tabela");
+      if (!tabela) return { titulo: "cClassTrib", html: SEM_DADOS };
+      const res = buscarCodigos(tabela, p.termo, 5);
+      const abrir = { rotulo: "Abrir no Achar o código", fn: abrirCom("codigo", "#codigo-busca", p.termo) };
+      if (!res.length) return { titulo: "Código não encontrado", html: "<p>Não achei na tabela oficial do cClassTrib. Tente outra palavra (ex.: remédio, escola, aluguel).</p>", abrir };
+      return {
+        titulo: res.length === 1 ? "1 código cClassTrib" : `${res.length} códigos cClassTrib`,
+        html: lista(res.map((x) => `<strong>${esc(x.cclasstrib)}</strong> · CST ${esc(x.cst)} · ${esc(x.reducao)}<br>${esc(x.descricao)}`)),
+        texto: [`cClassTrib — ${p.termo}`, "", ...res.map((x) => `${x.cclasstrib} (CST ${x.cst}) — ${x.reducao}\n${x.descricao}\n`), AVISO_TEXTO].join("\n"),
+        abrir,
+      };
+    }
+
+    if (p.tipo === "prazos") {
+      const ps = textoPrazos(CONFIG.prazos, hojeIso());
+      return {
+        titulo: "Calendário da reforma",
+        html: lista(ps.map((x) => `<strong>${esc(x.data)}</strong> (${esc(x.quando)})<br>${esc(x.texto)}`)),
+        texto: ["Calendário da Reforma Tributária", "", ...ps.map((x) => `• ${x.data} (${x.quando}): ${x.texto}`)].join("\n"),
+      };
+    }
+
+    if (p.tipo === "mensagem") {
+      const m = acharMensagem(p.termo);
+      if (!m) {
+        return {
+          titulo: "Mensagens prontas para clientes",
+          html: `<p>Qual delas?</p><div class="lista-clientes">${MENSAGENS_CLIENTES.map((x) => `<button type="button" class="chip" data-assist-perguntar="${esc("mensagem " + x.titulo)}">${esc(x.titulo)}</button>`).join("")}</div>`,
+        };
+      }
+      const prop = armazenamento.ler("reformaFacil.proposta.v1");
+      const assinatura = (prop && typeof prop.escritorio === "string" && prop.escritorio.trim()) || ESCRITORIO.nome || "";
+      const t = montarMensagem(m, { assinatura });
+      return { titulo: m.titulo, html: `<p class="previa-mensagem">${esc(t)}</p>`, texto: t };
+    }
+
+    if (p.tipo === "novidades") {
+      const [d, notas] = await Promise.all([dados("novidades"), notasTecnicasRecentes()]);
+      const itens = [...notas, ...((d && d.itens) || [])]
+        .filter((n) => /^https:\/\//.test(n.link || ""))
+        .sort((a, b) => String(b.data).localeCompare(String(a.data)))
+        .slice(0, 5);
+      if (!itens.length) return { titulo: "Novidades oficiais", html: SEM_DADOS };
+      return {
+        titulo: "Últimas novidades oficiais",
+        html: lista(itens.map((n) => `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.titulo)}</a><br><small>${esc(dataBr(n.data))} · ${esc(n.fonte)}</small>`)),
+        texto: ["Novidades oficiais da Reforma Tributária", "", ...itens.map((n) => `• ${n.titulo} (${n.fonte}, ${dataBr(n.data)})\n  ${n.link}`)].join("\n"),
+      };
+    }
+
+    if (p.tipo === "ir") {
+      const [nome, explicacao] = IR[p.tela];
+      const g = termoDoGlossario(p.pergunta || "");
+      const tela = p.tela === "ncm-lote" ? "ncm" : p.tela;
+      return {
+        titulo: nome,
+        html: `${g ? `<p><strong>${esc(g[0])}:</strong> ${esc(g[1])}</p>` : ""}<p>${esc(explicacao)}</p>`,
+        texto: g ? `${g[0]}: ${g[1]}` : "",
+        abrir: {
+          rotulo: `Abrir: ${nome}`,
+          fn: () => { location.hash = "#" + tela; if (p.tela === "ncm-lote") setTimeout(() => { $("#ncm-lote").open = true; $("#ncm-lote").scrollIntoView({ block: "start" }); }, 60); },
+        },
+      };
+    }
+
+    // Definição ou busca geral: glossário + lei + anexos + códigos.
+    const [lei, anexos, tabela] = await Promise.all([dados("lei"), dados("anexos"), dados("tabela")]);
+    const blocos = [], textos = [];
+    if (p.glossario) {
+      blocos.push(`<p><strong>${esc(p.glossario[0])}:</strong> ${esc(p.glossario[1])}</p>`);
+      textos.push(`${p.glossario[0]}: ${p.glossario[1]}`);
+    }
+    const arts = lei ? buscarNaLei(lei.artigos, p.termo, 3) : [];
+    if (arts.length) {
+      blocos.push(`<p class="assist-sub">Na lei (LC 214/2025)</p>` + lista(arts.map((a) =>
+        `<button type="button" class="link-botao" data-assist-perguntar="${esc("art. " + a.n)}">${esc(a.rotulo)}</button>: ${esc(trechoDaLei(a.texto, p.termo, 180))}`)));
+      textos.push("Na LC 214/2025:\n" + arts.map((a) => `• ${a.rotulo}: ${trechoDaLei(a.texto, p.termo, 180)}`).join("\n"));
+    }
+    if (p.tipo === "busca") {
+      const nos = anexos ? buscarNosAnexos(anexos.anexos, p.termo, 3) : [];
+      if (nos.length) {
+        blocos.push(`<p class="assist-sub">Nos anexos com redução</p>` + lista(nos.map((r) => `<strong>Anexo ${esc(r.anexo.romano)} — ${esc(textoReducao(r.anexo))}</strong>: ${esc(r.item.texto)}`)));
+        textos.push("Nos anexos com redução:\n" + nos.map((r) => `• Anexo ${r.anexo.romano} — ${textoReducao(r.anexo)}: ${r.item.texto}`).join("\n"));
+      }
+      const cods = tabela ? buscarCodigos(tabela, p.termo, 3) : [];
+      if (cods.length) {
+        blocos.push(`<p class="assist-sub">Na tabela cClassTrib</p>` + lista(cods.map((x) => `<strong>${esc(x.cclasstrib)}</strong> · ${esc(x.reducao)}: ${esc(x.descricao)}`)));
+        textos.push("Na tabela cClassTrib:\n" + cods.map((x) => `• ${x.cclasstrib} — ${x.reducao}: ${x.descricao}`).join("\n"));
+      }
+    }
+    if (!blocos.length) {
+      return {
+        titulo: "Não achei",
+        html: `<p>Não achei nada sobre isso. Tente com outras palavras, ou um destes pedidos:</p>${exemplosHtml()}`,
+      };
+    }
+    return {
+      titulo: p.glossario ? p.glossario[0] : "O que achei",
+      html: blocos.join(""),
+      texto: textos.join("\n\n"),
+      abrir: arts.length ? { rotulo: "Ver tudo na consulta da lei", fn: () => { leiPendente = p.termo; location.hash = "#lei"; } } : null,
+    };
+  }
+
+  const EXEMPLOS = ["NCM 0402.10.10", "Art. 381", "Preço 100 presumido", "O que é split payment", "cClassTrib de remédio", "Prazos", "Mensagem do inventário", "Novidades"];
+  function exemplosHtml() {
+    return `<div class="lista-clientes">${EXEMPLOS.map((x) => `<button type="button" class="chip" data-assist-perguntar="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+  }
+  $("#assist-exemplos").innerHTML = exemplosHtml();
+
+  function desenhar() {
+    conversa.innerHTML = respostas.map((r, i) => `<article class="cartao cartao-assist">
+      <p class="assist-pergunta">${esc(r.pergunta)}</p>
+      <h2 class="cartao-codigo">${esc(r.titulo)}</h2>
+      ${r.html}
+      <div class="linha-botoes">
+        ${r.abrir ? `<button type="button" class="botao" data-assist-abrir="${i}">${esc(r.abrir.rotulo)}</button>` : ""}
+        ${r.texto ? `<button type="button" class="botao" data-assist-copiar="${i}">Copiar</button>
+        <a class="botao" href="https://wa.me/?text=${encodeURIComponent(r.texto)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+      </div>
+    </article>`).join("");
+  }
+
+  async function perguntar(texto) {
+    const pergunta = String(texto || "").trim();
+    if (!pergunta) { inPergunta.focus(); return; }
+    const p = interpretarPedido(pergunta);
+    p.pergunta = pergunta;
+    let r;
+    try { r = await responder(p); } catch { r = { titulo: "Não consegui", html: SEM_DADOS }; }
+    respostas.unshift({ pergunta, ...r });
+    respostas.length = Math.min(respostas.length, 15);
+    desenhar();
+    inPergunta.value = "";
+    conversa.firstElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); perguntar(inPergunta.value); });
+
+  document.addEventListener("click", (e) => {
+    const perg = e.target.closest("[data-assist-perguntar]");
+    if (perg) { perguntar(perg.dataset.assistPerguntar); return; }
+    const abrir = e.target.closest("[data-assist-abrir]");
+    if (abrir) { respostas[Number(abrir.dataset.assistAbrir)].abrir.fn(); return; }
+    const cop = e.target.closest("[data-assist-copiar]");
+    if (cop) copiarComFeedback(cop, respostas[Number(cop.dataset.assistCopiar)].texto);
+  });
+
+  // Caixa rápida da tela inicial.
+  $("#inicio-assist-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = $("#inicio-assist").value.trim();
+    if (!v) { location.hash = "#assistente"; return; }
+    assistentePendente = v;
+    $("#inicio-assist").value = "";
+    location.hash = "#assistente";
+  });
+
+  telas.assistente = {
+    aoMostrar() {
+      if (assistentePendente) { const v = assistentePendente; assistentePendente = null; perguntar(v); }
+    },
+    texto() { return respostas[0] ? respostas[0].texto || "" : ""; },
+  };
 })();
 
 // Aviso quando o aparelho está sem internet (o app continua funcionando)

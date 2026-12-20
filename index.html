@@ -40,7 +40,15 @@
       <p class="faixa-alerta" id="inicio-vencimento" role="status" hidden></p>
       <p class="faixa-alerta" id="inicio-lei-mudou" hidden></p>
       <p class="por-escritorio" id="inicio-escritorio" hidden></p>
+      <form class="assist-rapido" id="inicio-assist-form" role="search">
+        <label for="inicio-assist">Assistente: peça e ele entrega pronto</label>
+        <div class="assist-linha">
+          <input id="inicio-assist" type="search" autocomplete="off" enterkeyhint="send" placeholder="Ex.: NCM 0402.10.10 ou art. 381">
+          <button type="submit" class="botao">Pedir</button>
+        </div>
+      </form>
       <nav class="menu" aria-label="Ferramentas">
+        <a class="item-menu" href="#assistente"><span class="item-titulo">Assistente</span><span class="item-desc">Pede em texto: NCM, artigo, preço, código, prazos, mensagens</span></a>
         <a class="item-menu" href="#diagnostico"><span class="item-titulo">Diagnóstico do cliente</span><span class="item-desc">4 perguntas: o que muda para ele, com o artigo da lei</span></a>
         <a class="item-menu" href="#clientes"><span class="item-titulo">Carteira de clientes</span><span class="item-desc">Quem está pendente, de uma olhada só</span></a>
         <a class="item-menu" href="#simples"><span class="item-titulo">Simples: IBS/CBS por fora?</span><span class="item-desc">Simula se vale optar pelo regime regular</span></a>
@@ -492,6 +500,21 @@
 
     <!-- ===================== NCM com redução ===================== -->
     <!-- ===================== Carteira de clientes ===================== -->
+    <!-- ===================== Assistente ===================== -->
+    <section id="tela-assistente" class="tela" data-titulo="Assistente" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Assistente</h1>
+      <p class="ajuda">Escreva o que precisa. Ele busca nas ferramentas do app e entrega o resultado pronto para copiar ou mandar no WhatsApp. Funciona sem internet e não inventa: só mostra o que está na lei e nas tabelas oficiais.</p>
+      <form id="assist-form" class="assist-linha">
+        <label class="sr-only" for="assist-pergunta">Seu pedido</label>
+        <input id="assist-pergunta" type="search" autocomplete="off" enterkeyhint="send" placeholder="Ex.: preço 100 presumido">
+        <button type="submit" class="botao">Pedir</button>
+      </form>
+      <p class="ajuda">Exemplos:</p>
+      <div id="assist-exemplos"></div>
+      <div id="assist-conversa" class="cartoes" aria-live="polite"></div>
+    </section>
+
     <section id="tela-clientes" class="tela" data-titulo="Carteira de clientes" hidden>
       <a class="voltar" href="#">← Voltar</a>
       <h1 tabindex="-1">Carteira de clientes</h1>
@@ -713,6 +736,7 @@
         <dt>“Saiu nota técnica nova da NF-e?”</dt><dd>O robô confere o Portal da NF-e todo dia. Nota técnica nova aparece nas Novidades e em <a href="#xml">Conferir nota fiscal</a>.</dd>
         <dt>“Essa nota saiu certa?”</dt><dd><a href="#xml">Conferir nota fiscal</a>: envie o XML e veja item por item o que está errado no IBS/CBS (CST, cClassTrib, alíquota, conta e redução do NCM).</dd>
         <dt>“Qual destes 300 produtos tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a> → Vários produtos de uma vez: envie a planilha do cliente e receba de volta com redução, artigo e cClassTrib.</dd>
+        <dt>“Preciso de uma resposta rápida”</dt><dd><a href="#assistente">Assistente</a>: escreva o pedido (NCM, artigo, preço, cClassTrib, prazos, mensagem para cliente) e ele busca nas ferramentas e entrega pronto para copiar ou mandar no WhatsApp. Sem IA: não inventa, só mostra o que está na lei e nas tabelas oficiais.</dd>
         <dt>“O que muda para este cliente?”</dt><dd><a href="#diagnostico">Diagnóstico do cliente</a>: 4 perguntas e um relatório com o artigo da lei de cada ponto, pronto para enviar.</dd>
         <dt>“Esse NCM tem redução?”</dt><dd><a href="#ncm">NCM com redução?</a>: anexos da lei com artigo, redução e cClassTrib.</dd>
         <dt>Achar o cClassTrib</dt><dd><a href="#codigo">Achar o código</a>: busca por “remédio”, “escola”, “aluguel”…</dd>
