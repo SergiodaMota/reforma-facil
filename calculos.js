@@ -321,6 +321,48 @@ export function descreverReducao(pRedIBS, pRedCBS) {
  * - Só números: procura pelo código cClassTrib ou CST (exato primeiro, depois "começa com").
  * - Palavras: todas precisam aparecer na descrição (sem acento, sem maiúsculas).
  */
+// Palavras do dia a dia -> trechos que aparecem na descrição oficial do cClassTrib.
+// Para ampliar, acrescente uma linha: palavra (sem acento, minúscula) e os trechos.
+export const SINONIMOS_BUSCA = {
+  remedio: ["medicament"], farmacia: ["medicament"], drogaria: ["medicament"],
+  escola: ["educa"], colegio: ["educa"], faculdade: ["educa"], universidade: ["educa"],
+  curso: ["educa"], ensino: ["educa"], creche: ["educa"], aula: ["educa"],
+  medico: ["saude"], clinica: ["saude"], hospital: ["saude"], consulta: ["saude"],
+  dentista: ["saude"], odontologia: ["saude"], exame: ["saude"], laboratorio: ["saude"],
+  onibus: ["transporte"], metro: ["transporte"], passagem: ["transporte"], frete: ["transporte"],
+  livraria: ["livro"], revista: ["jornal", "periodico"],
+  casa: ["imove"], apartamento: ["imove"], terreno: ["imove"], lote: ["imove"],
+  aluguel: ["locacao", "imove"], imobiliaria: ["imove"],
+  gasolina: ["combust"], diesel: ["combust"], etanol: ["combust"], gas: ["combust"],
+  advogado: ["profissoes"], contador: ["profissoes"], engenheiro: ["profissoes"], arquiteto: ["profissoes"],
+  pousada: ["hotel"], lanchonete: ["restaurant"], bar: ["restaurant"], viagem: ["turism"],
+  luz: ["energia"], eletricidade: ["energia"],
+  emprestimo: ["financ"], banco: ["financ"], juros: ["financ"],
+  fazenda: ["agropecu", "produtor rural"], rural: ["agropecu", "produtor rural"], agro: ["agropecu"],
+  adubo: ["insumo"], semente: ["insumo"], racao: ["insumo"],
+  comida: ["aliment"], cesta: ["aliment"], verdura: ["horticola"], fruta: ["horticola"], legume: ["horticola"],
+  sabonete: ["higiene"], fralda: ["higiene"], absorvente: ["higiene"],
+  protese: ["dispositivo"], ortese: ["dispositivo"], cadeira: ["dispositivo"],
+};
+
+function trechosDaPalavra(p) {
+  const s = SINONIMOS_BUSCA[p] ?? (p.endsWith("s") ? SINONIMOS_BUSCA[p.slice(0, -1)] : undefined);
+  return s ? [p, ...s] : [p];
+}
+
+// Novidades publicadas depois da última visita (datas AAAA-MM-DD).
+// Na primeira visita (sem data guardada) nada é marcado como novo.
+export function marcarNovidades(itens, vistoAte) {
+  const lista = Array.isArray(itens) ? itens : [];
+  const maisRecente = lista.reduce((m, n) => (n && n.data > m ? n.data : m), vistoAte || "");
+  const novos = vistoAte ? lista.filter((n) => n && n.data > vistoAte).length : 0;
+  return {
+    itens: lista.map((n) => ({ ...n, novo: Boolean(vistoAte) && n.data > vistoAte })),
+    novos,
+    vistoAte: maisRecente || vistoAte || null,
+  };
+}
+
 export function buscarCodigos(tabela, termo, limite = 20) {
   const t = normalizarTexto(termo);
   if (!t || !Array.isArray(tabela)) return [];
@@ -345,11 +387,11 @@ export function buscarCodigos(tabela, termo, limite = 20) {
       .map((x) => x.item);
   }
 
-  const palavras = t.split(" ").filter(Boolean);
+  const palavras = t.split(" ").filter(Boolean).map(trechosDaPalavra);
   const resultado = [];
   for (const item of tabela) {
     const alvo = item._busca ?? normalizarTexto(item.descricao);
-    if (palavras.every((p) => alvo.includes(p))) {
+    if (palavras.every((trechos) => trechos.some((x) => alvo.includes(x)))) {
       resultado.push(item);
       if (resultado.length >= limite) break;
     }

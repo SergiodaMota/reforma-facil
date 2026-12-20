@@ -15,6 +15,14 @@ Quatro ferramentas:
 
 **Agenda:** o botão "Adicionar prazos à agenda do celular" baixa um arquivo de calendário (.ics) com os próximos prazos e lembretes 7 dias e 1 dia antes.
 
+**Busca com palavras do dia a dia:** no "Achar o código", "remédio" acha medicamentos, "escola" acha educação, "aluguel" acha locação. Para ensinar uma palavra nova, acrescente uma linha em `SINONIMOS_BUSCA` (calculos.js).
+
+**Novidades:** notícias publicadas depois da última visita aparecem com o selo "Novo" e um contador.
+
+**Glossário:** "O que significa cada termo" explica CBS, IBS, IS, cClassTrib, CST, split payment etc., com botões Copiar e WhatsApp para mandar ao cliente. Os textos ficam em `GLOSSARIO` (app.js).
+
+**Instalar o app:** no Android aparece o botão "Instalar o app na tela inicial"; no iPhone, o passo a passo (Compartilhar → Adicionar à Tela de Início).
+
 E mais: **Planilha completa da reforma** — um botão na tela inicial busca os dados oficiais mais recentes (coletados de hora em hora pelo robô na Receita, na Fazenda e no Senado) e baixa um Excel (.xlsx) com abas: Resumo, Alíquotas, Prazos, Novidades (com link), Códigos cClassTrib (com filtro) e Links oficiais. Montado no próprio aparelho, sem biblioteca e sem servidor (`planilha.js`).
 
 **Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas e a planilha completa — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.

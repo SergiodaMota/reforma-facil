@@ -596,3 +596,32 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 [data-red-info] { margin-top: 8px; }
 .linha-usar { margin: 8px 0 0; }
 .linha-usar .botao { font-size: 0.92rem; padding: 10px 6px; margin-top: 0; }
+
+/* Selo "Novo" e contador nas novidades */
+.selo-novo {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border: 1.5px solid #111;
+  border-radius: 4px;
+  color: #111;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+.contador-novos {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #111;
+  color: #fff;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* Glossário */
+.glossario { margin: 8px 0 0; }
+.glossario dt { font-weight: 700; margin-top: 12px; }
+.glossario dd { margin: 2px 0 0; color: var(--texto-suave); line-height: 1.45; }

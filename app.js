@@ -5,7 +5,7 @@ import {
   parseValor, formatarMoeda, formatarNumero, formatarPercentual, formatarMoedaComSinal,
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs, marcarNovidades
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx } from "./planilha.js";
@@ -1145,16 +1145,24 @@ function mostrarPrazos() {
 
 function novidadeHtml(n) {
   return `<li>
-    <a href="${esc(n.link)}" target="_blank" rel="noopener">${n.importante ? '<span class="selo-atencao">Atenção</span>' : ""}${esc(n.titulo)}</a>
+    <a href="${esc(n.link)}" target="_blank" rel="noopener">${n.novo ? '<span class="selo-novo">Novo</span>' : ""}${n.importante ? '<span class="selo-atencao">Atenção</span>' : ""}${esc(n.titulo)}</a>
     <span class="meta">${esc(dataBr(n.data))} · ${esc(n.fonte)}</span>
   </li>`;
 }
+
+const CHAVE_NOVIDADES = "reformaFacil.novidadesVistas.v1";
 
 async function mostrarNovidades() {
   try {
     const r = await fetch("data/novidades.json");
     if (r.ok) {
-      const itens = ((await r.json()).itens || []).filter((n) => /^https:\/\//.test(n.link));
+      const validos = ((await r.json()).itens || []).filter((n) => /^https:\/\//.test(n.link));
+      const marcado = marcarNovidades(validos, armazenamento.ler(CHAVE_NOVIDADES));
+      const itens = marcado.itens;
+      if (marcado.vistoAte) armazenamento.gravar(CHAVE_NOVIDADES, marcado.vistoAte);
+      const contador = $("#novidades-contador");
+      contador.hidden = marcado.novos === 0;
+      contador.textContent = marcado.novos === 1 ? "1 nova" : `${marcado.novos} novas`;
       if (itens.length) {
         $("#inicio-novidades").innerHTML = itens.slice(0, 5).map(novidadeHtml).join("");
         $("#inicio-novidades-mais").innerHTML = itens.slice(5).map(novidadeHtml).join("");
@@ -1244,6 +1252,60 @@ $("#inicio-agenda").addEventListener("click", () => {
   const texto = "Olha esse app para a Reforma Tributária: calcula o preço novo com CBS/IBS, converte a tabela de preços, " +
     "apura o crédito do estoque, acha o cClassTrib e traz as novidades oficiais. Funciona no celular: " + endereco;
   $("#inicio-indicar").href = "https://wa.me/?text=" + encodeURIComponent(texto);
+})();
+
+// Glossário: termos da reforma em linguagem simples, para copiar ao cliente.
+const GLOSSARIO = [
+  ["CBS", "Contribuição sobre Bens e Serviços. Federal. Substitui PIS e Cofins."],
+  ["IBS", "Imposto sobre Bens e Serviços. De estados e municípios. Substitui ICMS e ISS aos poucos, de 2029 a 2032."],
+  ["IS", "Imposto Seletivo. Federal. Cobrado sobre produtos prejudiciais à saúde ou ao meio ambiente, como cigarro e bebida alcoólica."],
+  ["IVA dual", "Nome do modelo novo: dois impostos sobre consumo (CBS e IBS) com as mesmas regras."],
+  ["Por fora", "CBS e IBS não entram na própria base de cálculo: aparecem separados do preço, somados no fim."],
+  ["Não cumulatividade", "O imposto pago nas compras vira crédito para abater do imposto das vendas."],
+  ["cClassTrib", "Código de 6 dígitos da classificação tributária de cada item na nota fiscal. Diz se o item tem tributação integral, redução, isenção etc."],
+  ["CST", "Código de Situação Tributária do IBS e da CBS: são os 3 primeiros dígitos do cClassTrib."],
+  ["Redução de alíquota", "Alguns bens e serviços pagam 30%, 60% ou 100% menos de CBS e IBS (saúde, educação, alimentos, entre outros)."],
+  ["Split payment", "Pagamento dividido: no Pix, cartão ou boleto, a parte do imposto vai direto para o governo."],
+  ["Crédito do estoque", "Crédito presumido sobre o estoque comprado no País e existente em 31/12/2026, usado em parcelas."],
+  ["Cashback", "Devolução de parte da CBS e do IBS a famílias de baixa renda inscritas no CadÚnico."],
+  ["Período de transição", "De 2026 a 2032 os tributos antigos e os novos convivem. O sistema novo fica completo em 2033."],
+];
+
+function textoGlossario() {
+  return ["Reforma Tributária — o que significa cada termo", "", ...GLOSSARIO.map(([t, d]) => `• ${t}: ${d}`)].join("\n");
+}
+
+(function glossario() {
+  $("#inicio-glossario").innerHTML = GLOSSARIO.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("");
+  $("#glossario-copiar").addEventListener("click", (e) => copiarComFeedback(e.currentTarget, textoGlossario()));
+  $("#glossario-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(textoGlossario());
+})();
+
+// Instalar o app: Android/Chrome oferece o aviso; no iPhone mostramos o caminho.
+(function instalar() {
+  const jaInstalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (jaInstalado) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) {
+    $("#instalar-ios").hidden = false;
+    $("#bloco-instalar").hidden = false;
+  }
+  let aviso = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    aviso = e;
+    $("#inicio-instalar").hidden = false;
+    $("#bloco-instalar").hidden = false;
+  });
+  $("#inicio-instalar").addEventListener("click", async () => {
+    if (!aviso) return;
+    aviso.prompt();
+    try { await aviso.userChoice; } catch { /* ignorado */ }
+    aviso = null;
+    $("#bloco-instalar").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { $("#bloco-instalar").hidden = true; });
 })();
 
 mostrarPrazos();

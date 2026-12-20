@@ -5,7 +5,7 @@ import {
   formatarMoedaComSinal, formatarPercentualComSinal,
   calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
   normalizarTexto, buscarCodigos, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades
 } from "../calculos.js";
 import { CONFIG } from "../config.js";
 
@@ -286,4 +286,36 @@ test("agenda: prazos viram eventos de dia inteiro com lembretes", () => {
   for (const linha of ics.split("\r\n")) assert.ok(new TextEncoder().encode(linha).length <= 75, linha);
   // virada de ano no fim de dezembro
   assert.ok(montarAgendaIcs([{ data: "2027-12-31", texto: "x" }]).includes("DTEND;VALUE=DATE:20280101"));
+});
+
+test("busca com palavras do dia a dia (sinônimos)", () => {
+  assert.deepEqual(buscarCodigos(tabela, "escola").map((x) => x.cclasstrib), ["200034"]);
+  assert.deepEqual(buscarCodigos(tabela, "Comida").map((x) => x.cclasstrib), ["200003"]);
+  assert.deepEqual(buscarCodigos(tabela, "comidas").map((x) => x.cclasstrib), ["200003"]);
+  assert.deepEqual(buscarCodigos(tabela, "fornecimento escola").map((x) => x.cclasstrib), ["200034"]);
+  assert.deepEqual(buscarCodigos(tabela, "escola comida"), []);
+});
+
+test("busca real: remédio acha medicamentos e aluguel acha locação", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const real = JSON.parse(await readFile(new URL("../data/cclasstrib.json", import.meta.url)));
+  const itens = Array.isArray(real) ? real : real.itens;
+  for (const [palavra, trecho] of [["remédio", "medicament"], ["aluguel", "loca"], ["dentista", "saude"], ["gasolina", "combust"]]) {
+    const achados = buscarCodigos(itens, palavra, 50);
+    assert.ok(achados.length > 0, palavra);
+    assert.ok(achados.some((x) => normalizarTexto(x.descricao).includes(trecho)), palavra);
+  }
+});
+
+test("novidades: selo Novo só no que chegou depois da última visita", () => {
+  const itens = [{ data: "2026-12-19" }, { data: "2026-12-10" }, { data: "2026-12-01" }];
+  const primeira = marcarNovidades(itens, null);
+  assert.equal(primeira.novos, 0);
+  assert.equal(primeira.vistoAte, "2026-12-19");
+  assert.ok(primeira.itens.every((n) => !n.novo));
+  const depois = marcarNovidades(itens, "2026-12-05");
+  assert.equal(depois.novos, 2);
+  assert.deepEqual(depois.itens.map((n) => n.novo), [true, true, false]);
+  assert.equal(depois.vistoAte, "2026-12-19");
+  assert.equal(marcarNovidades([], "2026-12-05").vistoAte, "2026-12-05");
 });

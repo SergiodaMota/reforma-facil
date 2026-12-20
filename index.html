@@ -42,6 +42,12 @@
       <a class="botao botao-contato" id="inicio-contato" href="#" target="_blank" rel="noopener" hidden>Falar com o escritório no WhatsApp</a>
       <a class="botao botao-contato" id="inicio-plano" href="#plano" hidden>Plano Profissional</a>
 
+      <section class="bloco" id="bloco-instalar" aria-labelledby="titulo-instalar" hidden>
+        <h2 id="titulo-instalar">Ter o app no celular</h2>
+        <button type="button" class="botao botao-largo" id="inicio-instalar" hidden>Instalar o app na tela inicial</button>
+        <p class="ajuda" id="instalar-ios" hidden>No iPhone: toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>. O app abre como os outros e funciona sem internet.</p>
+      </section>
+
       <section class="bloco" id="bloco-planilha" aria-labelledby="titulo-planilha">
         <h2 id="titulo-planilha">Planilha completa da reforma</h2>
         <p class="ajuda">Busca as informações oficiais mais recentes (Receita, Fazenda e Senado) e monta um Excel pronto, em abas: alíquotas, prazos, novidades com link, os códigos cClassTrib e os sites oficiais.</p>
@@ -57,7 +63,7 @@
       </section>
 
       <section class="bloco" id="bloco-novidades" aria-labelledby="titulo-novidades" hidden>
-        <h2 id="titulo-novidades">Novidades oficiais</h2>
+        <h2 id="titulo-novidades">Novidades oficiais <span class="contador-novos" id="novidades-contador" hidden></span></h2>
         <p class="ajuda">Notícias da reforma na Receita, na Fazenda e no Senado — atualizadas sozinhas.</p>
         <ul class="lista-novidades" id="inicio-novidades"></ul>
         <details class="mais-opcoes" id="inicio-mais" hidden>
@@ -70,6 +76,16 @@
         <h2 id="titulo-indicar">Conhece outro contador?</h2>
         <a class="botao botao-largo" id="inicio-indicar" href="#" target="_blank" rel="noopener">Indicar o app pelo WhatsApp</a>
       </section>
+
+      <details class="bloco mais-opcoes" id="bloco-glossario">
+        <summary><h2>O que significa cada termo</h2></summary>
+        <dl class="glossario" id="inicio-glossario"></dl>
+        <div class="acoes">
+          <button type="button" class="botao" id="glossario-copiar">Copiar</button>
+          <a class="botao" id="glossario-whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+        <p class="ajuda">Resumo para explicar ao cliente. Base: EC 132/2023 e LC 214/2025.</p>
+      </details>
 
       <details class="bloco mais-opcoes" id="bloco-links">
         <summary><h2>Links oficiais</h2></summary>
