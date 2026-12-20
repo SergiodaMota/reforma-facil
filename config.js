@@ -39,6 +39,23 @@ export const CONFIG = {
     { nome: "Conselho Federal de Contabilidade (CFC)", url: "https://cfc.org.br/" }
   ],
 
+  // Venda do Plano Profissional por Pix (sem banco, sem servidor).
+  // Enquanto pixChave estiver vazia, TUDO fica liberado de graça.
+  // Preenchida, as 4 ferramentas só abrem com o código de acesso (a tela
+  // inicial — prazos, novidades e links — continua grátis, como vitrine).
+  // O dono gera os códigos em  …/reforma-facil/#licencas  (veja COMO-LUCRAR.md).
+  venda: {
+    pixChave: "",        // sua chave Pix (CPF, e-mail, celular +55… ou aleatória)
+    pixNome: "",         // seu nome como está no banco (até 25 letras)
+    pixCidade: "",       // sua cidade (até 15 letras)
+    whatsapp: "",        // seu WhatsApp com DDD, só números — recebe os comprovantes
+    precoMensal: 19.90,
+    precoAnual: 202.98, // 12 × 19,90 com 15% de desconto
+    // Chave PÚBLICA que confere os códigos. Não é segredo. A chave PRIVADA
+    // (que gera os códigos) fica só com o dono e NUNCA entra neste arquivo.
+    chavePublica: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWimAgI2+RmssrDn++0u0CqVQXA+fRTue9tV7orWUcBlZvUmnwQifa49uVddvdNy+jo/L2C+F2+0OkNWmw/pVJA=="
+  },
+
   // Marca do escritório (opcional). Preenchida, aparece na tela inicial,
   // nos textos do WhatsApp e nos PDFs — cada compartilhamento divulga o escritório.
   escritorio: {

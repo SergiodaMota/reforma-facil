@@ -1,84 +1,98 @@
 # Como ganhar dinheiro com o Reforma Fácil
 
-O app é grátis e aberto. O dinheiro vem do **serviço** que ele acelera e das **versões com a marca** de cada escritório. Os valores abaixo são sugestões de partida — ajuste à sua região e clientela.
+Duas rendas, ambas **sem custo fixo**:
+
+1. **Assinatura do app por Pix** — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto) por contador.
+2. **Serviços do contador** que o app acelera (crédito do estoque, tabela de preços).
 
 ---
 
-## 1. Para o contador: 3 serviços para vender em jan–jun/2027
+## 1. Assinatura por Pix (sem banco, sem API, sem taxa)
 
-### A) Levantamento do crédito do estoque (o mais valioso)
-- **O que é:** apurar o crédito presumido de CBS sobre o estoque de 31/12/2026 (9,25% sobre os itens com direito) e entregar a memória de cálculo.
-- **Por que o cliente paga:** é dinheiro que ele perde se ninguém calcular. Um estoque de R$ 500 mil com direito gera **R$ 46.250** de crédito, usado em 12 parcelas.
-- **Prazo:** apropriar até **30/06/2027** — use o prazo para criar urgência.
-- **Como fazer no app:** cliente manda a planilha do inventário → cole em "Crédito do estoque" → marque os itens com direito → **PDF** (memória de cálculo) e **Copiar para Excel** (papel de trabalho).
-- **Preço sugerido:** R$ 500 a R$ 2.000 por cliente, ou 3% a 5% do crédito apurado (com piso de R$ 500).
+### Como funciona para o cliente
+1. Abre o app. A tela inicial (prazos, novidades oficiais e links) é grátis — é a vitrine.
+2. Toca numa ferramenta → aparece o **Plano Profissional**.
+3. Toca em **Copiar Pix** → cola no app do banco → paga. O dinheiro cai **direto na sua conta**, na hora.
+4. Toca em **Enviar comprovante no WhatsApp** → a mensagem chega pronta para você.
+5. Recebe seu **código de acesso**, cola e toca em **Ativar**. Pronto.
 
-### B) Tabela de preços nova com CBS/IBS
-- **O que é:** converter a tabela de preços inteira do cliente mantendo o mesmo valor líquido.
-- **Como fazer no app:** cliente manda a lista (produto e preço) → "Lista de preços" → **Copiar para Excel** e devolva a planilha pronta, ou mande o **PDF**.
-- **Preço sugerido:** R$ 300 a R$ 1.000 por tabela, conforme o tamanho.
+### O que você faz (10 segundos por cliente)
+1. Viu o Pix cair na sua conta e o comprovante no WhatsApp.
+2. Abra **https://sergiodamota.github.io/reforma-facil/#licencas** (página escondida, só sua).
+3. Na primeira vez, cole a **chave privada** e marque "Lembrar neste aparelho".
+4. Digite o nome do cliente, escolha **1 mês** ou **1 ano** e toque em **Gerar código**.
+5. Toque em **WhatsApp** → a mensagem com o código e as instruções vai pronta para o cliente.
 
-### C) Pacote "Transição 2027"
-- A + B + 1 reunião de 30 minutos explicando a mudança.
-- **Preço sugerido:** R$ 1.000 a R$ 3.000 por cliente, ou acréscimo de R$ 150 a R$ 400 na mensalidade de jan a jun/2027.
+Não existe "sacar": o Pix já cai na sua conta.
 
-**Conta rápida:** 20 clientes no pacote A + B, a R$ 800 cada = **R$ 16.000** em um semestre.
-
----
-
-## 2. Coloque a marca do escritório (1 minuto, de graça)
-
-No GitHub, abra o arquivo `config.js`, clique no lápis ✏️ e preencha:
+### Ligar a cobrança (uma vez)
+No GitHub, abra o `config.js`, clique no lápis ✏️ e preencha em `venda`:
 
 ```js
-escritorio: {
-  nome: "Contabilidade Exemplo",
-  whatsapp: "11999998888",
-  site: ""
-}
+pixChave: "sua chave Pix",
+pixNome: "Seu Nome",
+pixCidade: "Sua Cidade",
+whatsapp: "41999990000",
 ```
 
-Clique em **Commit changes**. Em 1–2 minutos, o app passa a mostrar:
-- "por Contabilidade Exemplo" e um botão **Falar com Contabilidade Exemplo** na tela inicial;
-- "Calculado por Contabilidade Exemplo · WhatsApp (11) 99999-8888" em **todo texto copiado ou enviado pelo WhatsApp**;
-- "Elaborado por…" em **todo PDF**.
+Clique em **Commit changes**. Em 1–2 minutos a cobrança está ligada. **Enquanto a chave Pix estiver vazia, tudo fica grátis.** Preços em `precoMensal` e `precoAnual` (o desconto do anual aparece sozinho no botão).
 
-Cada vez que um cliente repassa um cálculo, o escritório é divulgado.
+### Segurança do código
+- Cada código é **assinado digitalmente** com a sua chave privada. Sem ela, ninguém consegue criar um código válido — nem mudando o nome ou a validade de um código existente.
+- O app confere o código sozinho, sem internet e sem servidor.
+- **Guarde a chave privada** (no gerenciador de senhas ou num lugar seguro). Se perder, peça ao Claude para gerar um par novo — os códigos antigos param de valer.
+- Limite honesto: um código pode ser repassado para outra pessoa (o nome do assinante aparece nos PDFs, o que desestimula). E quem entende de programação poderia copiar o código-fonte, que é público. Para um app de R$ 19,90, é um risco aceitável.
+
+### Quanto sobra (margem)
+| | Valor |
+|---|---|
+| Custo do site (GitHub Pages) | R$ 0 |
+| Custo do robô de atualização (GitHub Actions) | R$ 0 |
+| Taxa do Pix recebido em conta de pessoa física | R$ 0 na maioria dos bancos |
+| **Margem bruta** | **≈ 100%** |
+
+O único "custo" é imposto sobre a renda. Como pessoa física, a renda entra no Imposto de Renda (carnê-leão, se receber de pessoas físicas). Se crescer, um MEI simplifica (DAS fixo de cerca de R$ 80/mês). **Sua mãe é contadora — ela sabe orientar a melhor opção.**
+
+**Contas rápidas:**
+- 20 assinantes anuais × R$ 202,98 = **R$ 4.059,60/ano**
+- 50 assinantes mensais × R$ 19,90 = **R$ 995/mês (R$ 11.940/ano)**
+- 200 assinantes anuais = **R$ 40.596/ano**
 
 ---
 
-## 3. Mensagens prontas para enviar aos clientes
+## 2. Serviços que o contador vende com o app
 
-**Crédito do estoque**
-> Olá, [nome]! A partir de 2027 entra a CBS, e as empresas podem ter direito a um crédito sobre o estoque de 31/12/2026 — pode ser um valor alto, abatido da CBS em 12 meses. O prazo para apropriar é 30/06/2027. Posso fazer o levantamento para vocês? Preciso só da planilha do inventário de 31/12 (descrição, NCM e valor).
+### A) Levantamento do crédito do estoque (o mais valioso)
+- Crédito presumido de CBS sobre o estoque de 31/12/2026 (9,25% dos itens com direito), usado em 12 parcelas.
+- Um estoque de R$ 500 mil com direito gera **R$ 46.250** de crédito. Prazo para apropriar: **30/06/2027**.
+- **Preço sugerido:** R$ 500 a R$ 2.000 por cliente.
 
-**Tabela de preços**
-> Olá, [nome]! Com a CBS em 2027, os preços passam a ter o tributo "por fora". Consigo converter sua tabela de preços inteira mantendo a mesma margem líquida e devolver em Excel. Me mande a lista com produto e preço atual.
+### B) Tabela de preços nova com CBS/IBS
+- Cliente manda produto + preço → "Lista de preços" → **Copiar para Excel** → devolve pronta.
+- **Preço sugerido:** R$ 300 a R$ 1.000 por tabela.
 
-**Divulgação do app (status do WhatsApp / Instagram)**
-> Reforma Tributária: calcule o preço novo com CBS/IBS em segundos, grátis, direto no celular: https://sergiodamota.github.io/reforma-facil/
+### C) Pacote "Transição 2027"
+- A + B + uma reunião de 30 minutos. **Preço sugerido:** R$ 1.000 a R$ 3.000 por cliente.
 
 ---
 
-## 4. Vender versões para outros escritórios
+## 3. Marca do escritório (grátis)
 
-Cada escritório quer o app com **o próprio nome e WhatsApp**. Para você, cada versão custa praticamente zero (GitHub Pages é grátis).
+No `config.js`, preencha `escritorio` (nome, WhatsApp, site). O nome aparece na tela inicial, num botão de WhatsApp, em todo texto enviado e em todo PDF. Para vender versões com a marca de outros escritórios, peça ao Claude: *"crie uma versão do Reforma Fácil para o escritório X"*.
 
-**Como criar uma versão nova:**
-- **Mais fácil:** peça ao Claude: *"crie uma versão do Reforma Fácil para o escritório X, WhatsApp Y"*.
-- **Manual:** no GitHub do repositório, **Settings → marque "Template repository"**. Depois, na página do repositório, **Use this template → Create a new repository** (público), com um nome como `reforma-facil-escritorio-x`. Edite o `config.js` com o nome e o WhatsApp, e ative o Pages (Settings → Pages → ramo "principal", pasta "/ (raiz)").
+---
 
-**Preço sugerido:**
-- Implantação: R$ 300 a R$ 1.500 (inclui marca e publicação).
-- Manutenção: R$ 50 a R$ 150 por mês — atualizar alíquotas (`config.js`) e a tabela cClassTrib quando mudarem.
+## 4. Mensagens prontas
 
-**Conta rápida:** 10 escritórios × R$ 500 de implantação + R$ 80/mês = **R$ 5.000 + R$ 9.600 por ano**.
+**Para vender a assinatura (grupos de contadores, status, Instagram)**
+> Reforma Tributária sem dor de cabeça: o Reforma Fácil calcula o preço novo com CBS/IBS, converte a tabela de preços inteira, apura o crédito do estoque com memória em PDF e acha o cClassTrib oficial. Prazos e notícias oficiais atualizados sozinhos. R$ 19,90/mês, no celular: https://sergiodamota.github.io/reforma-facil/
+
+**Para o contador oferecer o crédito do estoque ao cliente**
+> Olá, [nome]! A partir de 2027 entra a CBS, e as empresas podem ter crédito sobre o estoque de 31/12/2026 — pode ser um valor alto, abatido em 12 meses. O prazo é 30/06/2027. Posso fazer o levantamento? Preciso da planilha do inventário (descrição, NCM e valor).
 
 ---
 
 ## 5. Cuidados
-
-- **Confira antes de cobrar:** a ferramenta é de apoio; quem assina é o contador. Ao mudar alíquotas, edite só o `config.js`.
-- **Quem tem direito ao crédito do estoque** é decisão do contador (o app não marca nada sozinho). Itens importados têm outra base de cálculo.
-- **Nada de dados de clientes no GitHub:** o app guarda tudo só no celular de quem usa.
-- A demanda é maior de **janeiro a junho de 2027**. Comece a oferecer agora.
+- A ferramenta é de apoio; quem assina é o contador. Alíquotas ficam só no `config.js`, e o robô avisa por e-mail quando a Receita muda números.
+- Quem tem direito ao crédito do estoque é decisão do contador. Itens importados têm outra base.
+- Nenhum dado de cliente vai para o GitHub: tudo fica no celular de quem usa.

@@ -202,6 +202,35 @@ details.bloco[open] summary h2::after { content: " ▴"; }
 }
 .lista-links a::after { content: "↗"; margin-left: auto; padding-left: 8px; }
 
+.beneficios { margin: 0 0 20px; padding-left: 1.2em; }
+.beneficios li { margin: 6px 0; }
+.beneficios li::marker { content: "✓  "; color: var(--destaque); font-weight: 800; }
+
+.passos { margin: 0; padding-left: 1.4em; }
+.passos > li { margin: 0 0 24px; }
+.passos > li > strong { display: block; margin-bottom: 8px; }
+.passos .botao-primario { margin-top: 0; }
+.passos input { margin-bottom: 8px; }
+
+.alternar-tres { grid-template-columns: 1fr 1fr 1fr; }
+.alternar-botoes button { line-height: 1.2; flex-direction: column; gap: 2px; }
+.alternar-botoes button span { font-weight: 400; font-size: 0.9rem; }
+
+.campo-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 8px;
+  font-weight: 400;
+}
+.campo-check input { width: 24px; height: 24px; accent-color: var(--destaque); }
+
+#lic-codigo { min-height: 0; font-family: ui-monospace, monospace; font-size: 0.9rem; margin: 8px 0 12px; }
+
+.linha-plano td { text-align: center !important; padding: 14px 8px !important; }
+.linha-plano a { font-weight: 700; }
+
 .menu {
   display: flex;
   flex-direction: column;
@@ -514,3 +543,5 @@ input[type="file"]::file-selector-button {
     color: #333;
   }
 }
+
+#preco-anual { white-space: pre-line; }

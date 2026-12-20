@@ -11,6 +11,8 @@ Quatro ferramentas:
 3. **Crédito do estoque** — calcula o crédito presumido de CBS sobre o estoque de abertura (inventário de 31/12/2026), mostra as 12 parcelas e o prazo, e gera a memória de cálculo em PDF e em Excel.
 4. **Achar o código** — busca cClassTrib / CST / redução de alíquota por palavra ou código, na tabela oficial vigente em 01/01/2027.
 
+**Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.
+
 **Para ganhar dinheiro com o app** (serviços, preços sugeridos, mensagens prontas, versões para outros escritórios): veja [COMO-LUCRAR.md](COMO-LUCRAR.md).
 
 **Nenhum dado sai do aparelho.** Não há login, banco de dados nem estatísticas de uso. A lista do estoque fica guardada só no próprio celular (no navegador) e some com o botão **Limpar tudo**. O botão **WhatsApp** só abre o WhatsApp com o texto pronto; você escolhe se e para quem enviar.
@@ -174,7 +176,9 @@ Os valores são calculados com precisão total e arredondados (2 casas, meio par
 | `style.css` | Visual (inclui modo escuro e impressão/PDF) |
 | `app.js` | Navegação, telas, Copiar/WhatsApp/PDF |
 | `calculos.js` | Só as contas (testadas) |
-| `config.js` | **Todas as alíquotas** e a marca do escritório |
+| `config.js` | **Todas as alíquotas**, prazos, links, Pix/preços e a marca do escritório |
+| `licenca.js` | Confere os códigos de acesso (assinatura digital, sem servidor) |
+| `scripts/buscar-novidades.js`, `data/novidades.json` | Notícias oficiais da reforma (robô a cada hora) |
 | `COMO-LUCRAR.md` | Guia de serviços, preços e mensagens prontas |
 | `data/cclasstrib.json` | Tabela de códigos |
 | `scripts/vigiar-aliquotas.js`, `data/vigia.json` | Vigia de alíquotas da Receita (usado pelo robô diário) |

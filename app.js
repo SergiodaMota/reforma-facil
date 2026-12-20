@@ -5,8 +5,9 @@ import {
   parseValor, formatarMoeda, formatarNumero, formatarPercentual, formatarMoedaComSinal,
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola
 } from "./calculos.js";
+import { verificarLicenca, gerarLicenca } from "./licenca.js";
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
@@ -57,7 +58,8 @@ function dataHoraAgora() {
 }
 
 function rodapeImpressao(extra = "") {
-  return `<p class="rodape-impressao">${ASSINATURA ? `Elaborado por ${esc(ASSINATURA)}<br>` : ""}Gerado em ${esc(dataHoraAgora())} · Regras de ${esc(CONFIG.versaoRegras)}${extra ? " · " + esc(extra) : ""} · Ferramenta de apoio: confira antes de usar.</p>`;
+  const licenciado = COBRANCA_ATIVA && LICENCA && LICENCA.ok ? `Licenciado para ${esc(LICENCA.nome)} · ` : "";
+  return `<p class="rodape-impressao">${ASSINATURA ? `Elaborado por ${esc(ASSINATURA)}<br>` : ""}${licenciado}Gerado em ${esc(dataHoraAgora())} · Regras de ${esc(CONFIG.versaoRegras)}${extra ? " · " + esc(extra) : ""} · Ferramenta de apoio: confira antes de usar.</p>`;
 }
 
 /* =================================================================== */
@@ -75,6 +77,36 @@ const armazenamento = {
     try { localStorage.removeItem(chave); } catch { /* sem acesso: ignora */ }
   }
 };
+
+/* =================================================================== */
+/* Plano Profissional: código de acesso assinado (sem servidor)         */
+/* =================================================================== */
+
+const VENDA = CONFIG.venda || {};
+const COBRANCA_ATIVA = Boolean(VENDA.pixChave && VENDA.chavePublica);
+const CHAVE_LICENCA = "reformaFacil.licenca.v1";
+const LIMITE_GRATIS = 5; // itens da lista de preços sem o plano
+const TELAS_PAGAS = ["lista", "estoque"]; // PDF e Excel destas telas pedem o plano
+const FERRAMENTAS = ["preco", "lista", "estoque", "codigo"]; // só abrem com o plano
+
+function hojeIso() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+let LICENCA = null;
+if (COBRANCA_ATIVA) {
+  const codigoSalvo = armazenamento.ler(CHAVE_LICENCA);
+  if (codigoSalvo) LICENCA = await verificarLicenca(codigoSalvo, VENDA.chavePublica, hojeIso());
+}
+const temPlano = () => !COBRANCA_ATIVA || Boolean(LICENCA && LICENCA.ok);
+
+let motivoPlano = "";
+function irParaPlano(motivo) {
+  motivoPlano = motivo;
+  location.hash = "#plano";
+}
 
 /* =================================================================== */
 /* Copiar / WhatsApp / PDF                                              */
@@ -132,6 +164,10 @@ function telaAtual() {
 }
 
 function montarImpressao() {
+  if (TELAS_PAGAS.includes(telaAtual()) && !temPlano()) {
+    $("#impressao").innerHTML = `<h1>Recurso do Plano Profissional</h1><p>O PDF faz parte do Plano Profissional do Reforma Fácil. Ative em: Tela inicial → Plano Profissional.</p>`;
+    return;
+  }
   const tela = telas[telaAtual()];
   $("#impressao").innerHTML = tela && tela.impressao ? tela.impressao() : "";
 }
@@ -151,6 +187,10 @@ document.addEventListener("click", (ev) => {
   const tela = grupo && telas[grupo.dataset.acoes];
   if (!tela) return;
   const acao = botao.dataset.acao;
+  if ((acao === "pdf" || acao === "excel") && TELAS_PAGAS.includes(grupo.dataset.acoes) && !temPlano()) {
+    irParaPlano(acao === "pdf" ? "O PDF é do Plano Profissional." : "Copiar para Excel é do Plano Profissional.");
+    return;
+  }
   if (acao === "copiar") copiarComFeedback(botao, tela.texto());
   else if (acao === "whatsapp") {
     const t = tela.texto();
@@ -164,7 +204,12 @@ document.addEventListener("click", (ev) => {
 /* =================================================================== */
 
 function mostrarTela() {
-  const nome = telaAtual();
+  let nome = telaAtual();
+  if (FERRAMENTAS.includes(nome) && !temPlano()) {
+    motivoPlano = "As ferramentas são liberadas depois do pagamento. É rápido: Pix + código pelo WhatsApp.";
+    history.replaceState(null, "", "#plano");
+    nome = "plano";
+  }
   $$(".tela").forEach((s) => { s.hidden = s.id !== "tela-" + nome; });
   const secao = $("#tela-" + nome);
   document.title = nome === "inicio" ? "Reforma Fácil" : `${secao.dataset.titulo} — Reforma Fácil`;
@@ -564,13 +609,22 @@ window.addEventListener("hashchange", mostrarTela);
     e.textContent = resultado.qtdErros === 1 ? "1 linha com problema (fora da conta)" : `${resultado.qtdErros} linhas com problema (fora da conta)`;
     $("#lista-alerta").hidden = !(resultado.variacaoMedia > LIMITE_ALERTA);
 
-    tbody.innerHTML = resultado.itens.map((x) => x.erro
+    let visiveis = resultado.itens;
+    let escondidos = 0;
+    if (!temPlano()) {
+      let validosVistos = 0;
+      visiveis = resultado.itens.filter((x) => x.erro || ++validosVistos <= LIMITE_GRATIS);
+      escondidos = resultado.qtdValidos - Math.min(resultado.qtdValidos, LIMITE_GRATIS);
+    }
+    tbody.innerHTML = visiveis.map((x) => x.erro
       ? `<tr class="com-erro"><td>${esc(x.descricao) || "<em>(sem descrição)</em>"}<span class="motivo-erro">Linha ${x.linha}: ${esc(x.erro)}</span></td>
           <td class="num">${esc(x.precoTexto)}</td><td class="num">—</td></tr>`
       : `<tr><td>${esc(x.descricao) || `<em>Linha ${x.linha}</em>`}</td>
           <td class="num">${formatarNumero(x.preco)}</td>
           <td class="num"><strong>${formatarNumero(x.resultado.precoNovo)}</strong><span class="variacao">${formatarPercentualComSinal(x.resultado.diferencaPct)}</span></td></tr>`
-    ).join("");
+    ).join("") + (escondidos > 0
+      ? `<tr class="linha-plano"><td colspan="3">+ ${escondidos} ${escondidos === 1 ? "preço" : "preços"} — <a href="#plano">converta a lista inteira no Plano Profissional</a></td></tr>`
+      : "");
   }
 
   function converter(t) {
@@ -620,7 +674,10 @@ window.addEventListener("hashchange", mostrarTela);
     mensagem("Tudo limpo.");
   });
 
-  const validos = () => (resultado ? resultado.itens.filter((x) => !x.erro) : []);
+  const validos = () => {
+    const v = resultado ? resultado.itens.filter((x) => !x.erro) : [];
+    return temPlano() ? v : v.slice(0, LIMITE_GRATIS);
+  };
 
   telas.lista = {
     texto() {
@@ -684,6 +741,165 @@ window.addEventListener("hashchange", mostrarTela);
     }
   }
   calcular();
+})();
+
+/* =================================================================== */
+/* Plano Profissional (venda por Pix)                                   */
+/* =================================================================== */
+
+(function telaPlano() {
+  const msg = $("#plano-mensagem");
+  const botoes = $$("[data-plano]");
+  let plano = "anual";
+  const valor = () => (plano === "anual" ? VENDA.precoAnual : VENDA.precoMensal);
+
+  function mensagem(t, erro = false) {
+    msg.textContent = t;
+    msg.classList.toggle("erro", erro);
+    msg.hidden = !t;
+  }
+
+  function atualizarZap() {
+    const zap = String(VENDA.whatsapp || "").replace(/\D/g, "");
+    const numero = zap ? (zap.startsWith("55") && zap.length >= 12 ? zap : "55" + zap) : "";
+    const texto = `Olá! Paguei o Plano Profissional ${plano} do Reforma Fácil (${formatarMoeda(valor())}). Segue o comprovante. Meu nome/escritório: `;
+    $("#plano-zap").href = `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+  }
+
+  if (VENDA.precoAnual) {
+    const cheio = (VENDA.precoMensal || 0) * 12;
+    const desconto = cheio > VENDA.precoAnual ? Math.round((1 - VENDA.precoAnual / cheio) * 100) : 0;
+    $("#preco-anual").textContent = `${formatarMoeda(VENDA.precoAnual)}\n${formatarMoeda(VENDA.precoAnual / 12)}/mês`
+      + (desconto ? `\n${desconto}% off` : "");
+  }
+  if (VENDA.precoMensal) $("#preco-mensal").textContent = formatarMoeda(VENDA.precoMensal);
+  if (VENDA.pixChave) $("#plano-chave").textContent = `Ou faça um Pix para a chave ${VENDA.pixChave}${VENDA.pixNome ? ` (${VENDA.pixNome})` : ""}.`;
+  atualizarZap();
+
+  botoes.forEach((b) => b.addEventListener("click", () => {
+    plano = b.dataset.plano;
+    botoes.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    atualizarZap();
+  }));
+
+  $("#plano-pix").addEventListener("click", (ev) => {
+    try {
+      const pix = montarPixCopiaECola({ chave: VENDA.pixChave, nome: VENDA.pixNome, cidade: VENDA.pixCidade, valor: valor() });
+      copiarComFeedback(ev.currentTarget, pix);
+      mensagem(`Pix de ${formatarMoeda(valor())} copiado. Cole no app do seu banco em "Pix copia e cola".`);
+    } catch {
+      mensagem("O Pix ainda não foi configurado pelo dono do app.", true);
+    }
+  });
+
+  $("#plano-ativar").addEventListener("click", async () => {
+    const codigo = $("#plano-codigo").value.trim();
+    if (!codigo) { mensagem("Cole o código que você recebeu.", true); return; }
+    const r = await verificarLicenca(codigo, VENDA.chavePublica, hojeIso());
+    if (!r.ok) { mensagem(r.motivo || "Código inválido.", true); return; }
+    if (!armazenamento.gravar(CHAVE_LICENCA, codigo.replace(/\s+/g, ""))) {
+      mensagem("Não foi possível salvar neste aparelho (modo privado?).", true);
+      return;
+    }
+    location.hash = "#";
+    location.reload();
+  });
+
+  $("#plano-remover").addEventListener("click", () => {
+    if (!confirm("Remover o código de acesso deste aparelho?")) return;
+    armazenamento.apagar(CHAVE_LICENCA);
+    location.reload();
+  });
+
+  telas.plano = {
+    aoMostrar() {
+      $("#plano-motivo").textContent = motivoPlano;
+      $("#plano-motivo").hidden = !motivoPlano;
+      motivoPlano = "";
+      mensagem("");
+      const ativo = COBRANCA_ATIVA && LICENCA && LICENCA.ok;
+      $("#plano-ativo").hidden = !ativo;
+      $("#plano-venda").hidden = Boolean(ativo) || !COBRANCA_ATIVA;
+      if (ativo) {
+        $("#plano-ativo-info").textContent = LICENCA.validade >= "2090-01-01"
+          ? `Para: ${LICENCA.nome} · sem prazo de validade`
+          : `Para: ${LICENCA.nome} · válido até ${dataBr(LICENCA.validade)}`;
+      } else if (!COBRANCA_ATIVA) {
+        mensagem("Tudo liberado: este app ainda não cobra pelo Plano Profissional.");
+      } else if (LICENCA && !LICENCA.ok) {
+        mensagem(LICENCA.motivo || "O código deste aparelho não vale mais.", true);
+      }
+    }
+  };
+})();
+
+/* =================================================================== */
+/* Gerar código de acesso (página do dono: #licencas)                   */
+/* =================================================================== */
+
+(function telaLicencas() {
+  const CHAVE_PRIVADA = "reformaFacil.chavePrivada.v1";
+  const inChave = $("#lic-chave");
+  const inLembrar = $("#lic-lembrar");
+  const msg = $("#lic-mensagem");
+  const botoes = $$("[data-validade]");
+  let validadeTipo = "ano";
+
+  function mensagem(t, erro = false) {
+    msg.textContent = t;
+    msg.classList.toggle("erro", erro);
+    msg.hidden = !t;
+  }
+
+  function calcularValidade() {
+    const d = new Date();
+    if (validadeTipo === "vitalicio") return "2099-12-31";
+    if (validadeTipo === "mes") d.setDate(d.getDate() + 31);
+    else d.setFullYear(d.getFullYear() + 1);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  const salva = armazenamento.ler(CHAVE_PRIVADA);
+  if (salva) { inChave.value = salva; inLembrar.checked = true; }
+
+  botoes.forEach((b) => b.addEventListener("click", () => {
+    validadeTipo = b.dataset.validade;
+    botoes.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }));
+
+  inLembrar.addEventListener("change", () => {
+    if (inLembrar.checked) armazenamento.gravar(CHAVE_PRIVADA, inChave.value.trim());
+    else armazenamento.apagar(CHAVE_PRIVADA);
+  });
+
+  $("#lic-gerar").addEventListener("click", async () => {
+    const chave = inChave.value.trim();
+    const nome = $("#lic-nome").value.trim();
+    if (!chave) { mensagem("Cole a chave privada.", true); return; }
+    if (!nome) { mensagem("Informe o nome do cliente.", true); return; }
+    try {
+      const validade = calcularValidade();
+      const codigo = await gerarLicenca({ nome, validade }, chave);
+      const conf = await verificarLicenca(codigo, VENDA.chavePublica, hojeIso());
+      if (!conf.ok) { mensagem("Esta chave privada não combina com a chave pública do app (config.js).", true); return; }
+      if (inLembrar.checked) armazenamento.gravar(CHAVE_PRIVADA, chave);
+      const validadeTexto = validade === "2099-12-31" ? "sem prazo de validade" : `válido até ${dataBr(validade)}`;
+      $("#lic-info").textContent = `Código para ${nome} — ${validadeTexto}`;
+      $("#lic-codigo").value = codigo;
+      const endereco = location.href.split("#")[0];
+      const texto = `Olá, ${nome}! Seu código do Plano Profissional do Reforma Fácil (${validadeTexto}):\n\n${codigo}\n\nComo ativar: abra ${endereco}#plano , cole o código e toque em Ativar.`;
+      $("#lic-zap").href = "https://wa.me/?text=" + encodeURIComponent(texto);
+      $("#lic-resultado").hidden = false;
+      mensagem("");
+    } catch {
+      mensagem("Chave privada inválida. Confira se colou o texto inteiro.", true);
+    }
+  });
+
+  $("#lic-copiar").addEventListener("click", (ev) => copiarComFeedback(ev.currentTarget, $("#lic-codigo").value));
+
+  telas.licencas = {};
 })();
 
 /* =================================================================== */
@@ -804,6 +1020,8 @@ if (ESCRITORIO.nome) {
   el.textContent = `por ${ESCRITORIO.nome}`;
   el.hidden = false;
 }
+if (COBRANCA_ATIVA) $("#inicio-plano").hidden = false;
+
 if (zapCompleto) {
   const a = $("#inicio-contato");
   a.href = "https://wa.me/" + zapCompleto;

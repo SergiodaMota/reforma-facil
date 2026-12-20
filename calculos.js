@@ -349,3 +349,47 @@ export function buscarCodigos(tabela, termo, limite = 20) {
   }
   return resultado;
 }
+
+/* ------------------------------------------------------------------ */
+/* Pix copia e cola (BR Code estático do Banco Central)                */
+/* ------------------------------------------------------------------ */
+
+/** CRC16-CCITT (polinômio 0x1021, início 0xFFFF), exigido pelo BR Code. */
+export function crc16(texto) {
+  let crc = 0xffff;
+  for (const byte of new TextEncoder().encode(texto)) {
+    crc ^= byte << 8;
+    for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+/** Texto sem acento, maiúsculo, só caracteres aceitos pelos bancos. */
+function textoPix(s, max) {
+  return String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9 .\-]/g, "").trim().toUpperCase().slice(0, max);
+}
+
+const campoEmv = (id, valor) => id + String(valor.length).padStart(2, "0") + valor;
+
+/**
+ * Monta o "Pix copia e cola" com valor fixo. Funciona em qualquer banco,
+ * sem integração: o dinheiro cai direto na chave Pix informada.
+ */
+export function montarPixCopiaECola({ chave, nome, cidade, valor, txid = "***" }) {
+  if (!chave) throw new Error("Chave Pix não informada");
+  const conta = campoEmv("00", "br.gov.bcb.pix") + campoEmv("01", String(chave).trim());
+  const id = String(txid).replace(/[^A-Za-z0-9*]/g, "").slice(0, 25) || "***";
+  const corpo =
+    campoEmv("00", "01") +
+    campoEmv("26", conta) +
+    campoEmv("52", "0000") +
+    campoEmv("53", "986") +
+    (Number(valor) > 0 ? campoEmv("54", Number(valor).toFixed(2)) : "") +
+    campoEmv("58", "BR") +
+    campoEmv("59", textoPix(nome, 25) || "RECEBEDOR") +
+    campoEmv("60", textoPix(cidade, 15) || "BRASIL") +
+    campoEmv("62", campoEmv("05", id)) +
+    "6304";
+  return corpo + crc16(corpo);
+}

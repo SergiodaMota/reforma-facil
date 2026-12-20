@@ -36,6 +36,7 @@
         <a class="botao botao-grande" href="#codigo">Achar o código</a>
       </nav>
       <a class="botao botao-contato" id="inicio-contato" href="#" target="_blank" rel="noopener" hidden>Falar com o escritório no WhatsApp</a>
+      <a class="botao botao-contato" id="inicio-plano" href="#plano" hidden>Plano Profissional</a>
 
       <section class="bloco" id="bloco-prazos" aria-labelledby="titulo-prazos" hidden>
         <h2 id="titulo-prazos">Próximos prazos</h2>
@@ -249,6 +250,102 @@
         <button type="button" class="botao botao-perigo" id="estoque-limpar">Limpar tudo</button>
       </div>
 
+      <footer class="rodape"><span data-versao-regras></span></footer>
+    </section>
+
+    <!-- ===================== Plano Profissional (venda por Pix) ===================== -->
+    <section id="tela-plano" class="tela" data-titulo="Plano Profissional" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Plano Profissional</h1>
+
+      <p class="faixa-alerta" id="plano-motivo" role="status" hidden></p>
+
+      <div class="resultado" id="plano-ativo" hidden>
+        <p class="resultado-rotulo">Plano ativo neste aparelho</p>
+        <p class="resultado-numero">✓ Liberado</p>
+        <p class="resultado-linha" id="plano-ativo-info"></p>
+        <button type="button" class="botao botao-largo" id="plano-remover">Remover código deste aparelho</button>
+      </div>
+
+      <div id="plano-venda">
+        <ul class="beneficios">
+          <li>Preço novo e Lista de preços com CBS/IBS</li>
+          <li>Crédito do estoque com memória de cálculo em PDF</li>
+          <li>Achar o código (cClassTrib oficial, atualizado todo dia)</li>
+          <li>Copiar para Excel e enviar pelo WhatsApp</li>
+        </ul>
+
+        <fieldset class="campo alternar">
+          <legend>Escolha o plano</legend>
+          <div class="alternar-botoes">
+            <button type="button" data-plano="anual" aria-pressed="true">Anual<br><span id="preco-anual"></span></button>
+            <button type="button" data-plano="mensal" aria-pressed="false">Mensal<br><span id="preco-mensal"></span></button>
+          </div>
+        </fieldset>
+
+        <ol class="passos">
+          <li>
+            <strong>Pague por Pix</strong>
+            <button type="button" class="botao botao-primario" id="plano-pix">Copiar Pix (copia e cola)</button>
+            <p class="ajuda">Abra o app do seu banco → Pix → <em>Pix copia e cola</em> → cole. <span id="plano-chave"></span></p>
+          </li>
+          <li>
+            <strong>Envie o comprovante</strong>
+            <a class="botao botao-largo" id="plano-zap" href="#" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a>
+            <p class="ajuda">Você recebe o código de acesso pelo WhatsApp.</p>
+          </li>
+          <li>
+            <strong>Cole o código e ative</strong>
+            <label for="plano-codigo" class="sr-only">Código de acesso</label>
+            <input id="plano-codigo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="RF1.…">
+            <button type="button" class="botao botao-primario" id="plano-ativar">Ativar</button>
+          </li>
+        </ol>
+      </div>
+
+      <p class="mensagem" id="plano-mensagem" role="status" hidden></p>
+      <footer class="rodape"><span data-versao-regras></span></footer>
+    </section>
+
+    <!-- ===================== Gerar código (página do dono, sem link no app) ===================== -->
+    <section id="tela-licencas" class="tela" data-titulo="Gerar código de acesso" hidden>
+      <a class="voltar" href="#">← Voltar</a>
+      <h1 tabindex="-1">Gerar código de acesso</h1>
+      <p class="ajuda">Página do dono do app. Sem a chave privada, nada aqui funciona.</p>
+
+      <div class="campo">
+        <label for="lic-chave">Chave privada</label>
+        <textarea id="lic-chave" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <label class="campo-check"><input type="checkbox" id="lic-lembrar"> Lembrar neste aparelho</label>
+      </div>
+
+      <div class="campo">
+        <label for="lic-nome">Nome do cliente ou escritório</label>
+        <input id="lic-nome" type="text" autocomplete="off">
+      </div>
+
+      <fieldset class="campo alternar">
+        <legend>Validade</legend>
+        <div class="alternar-botoes alternar-tres">
+          <button type="button" data-validade="mes" aria-pressed="false">1 mês</button>
+          <button type="button" data-validade="ano" aria-pressed="true">1 ano</button>
+          <button type="button" data-validade="vitalicio" aria-pressed="false">Sem prazo</button>
+        </div>
+      </fieldset>
+
+      <button type="button" class="botao botao-primario" id="lic-gerar">Gerar código</button>
+
+      <div class="resultado" id="lic-resultado" hidden>
+        <p class="resultado-rotulo" id="lic-info"></p>
+        <label for="lic-codigo" class="sr-only">Código gerado</label>
+        <textarea id="lic-codigo" rows="4" readonly spellcheck="false"></textarea>
+        <div class="linha-botoes">
+          <button type="button" class="botao" id="lic-copiar">Copiar</button>
+          <a class="botao" id="lic-zap" href="#" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+      </div>
+
+      <p class="mensagem" id="lic-mensagem" role="status" hidden></p>
       <footer class="rodape"><span data-versao-regras></span></footer>
     </section>
 
