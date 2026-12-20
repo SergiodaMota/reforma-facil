@@ -656,3 +656,56 @@ details.bloco summary h2 .contador-novos:empty { display: none; }
 /* Favoritos */
 .titulo-favoritos { margin: 4px 0 8px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-suave); }
 .botao[data-favorito][aria-pressed="true"] { background: var(--texto); color: var(--fundo); }
+
+/* Aviso sem internet */
+.faixa-offline {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #111;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Histórico do Preço novo */
+.lista-historico { list-style: none; margin: 8px 0 12px; padding: 0; }
+.lista-historico li { border-bottom: 1px solid var(--borda); }
+.lista-historico button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 12px 2px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lista-historico button:hover .hist-titulo, .lista-historico button:focus-visible .hist-titulo { text-decoration: underline; }
+.hist-titulo { font-weight: 700; }
+.hist-valores { font-variant-numeric: tabular-nums; }
+.hist-meta { font-size: 0.85rem; color: var(--texto-suave); }
+
+/* Checklist por cliente */
+.campo-compacto { margin: 12px 0 8px; }
+.lista-clientes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+.lista-clientes:empty { display: none; }
+.chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--texto);
+  border-radius: 18px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--texto); color: var(--fundo); }
+
+/* Enviar notícia */
+.lista-novidades .enviar-novidade { display: inline; padding: 0; color: var(--texto); font-weight: 600; text-decoration: underline; white-space: nowrap; }

@@ -5,7 +5,7 @@ import {
   formatarMoedaComSinal, formatarPercentualComSinal,
   calcularPrecoNovo, lerListaEstoque, calcularCreditoEstoque,
   normalizarTexto, buscarCodigos, descreverReducao,
-  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades, avisoVencimento, alternarFavorito
+  lerListaPrecos, calcularListaPrecos, valorParcela, montarAgendaIcs, marcarNovidades, avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes
 } from "../calculos.js";
 import { CONFIG } from "../config.js";
 
@@ -336,4 +336,29 @@ test("favoritos: liga, desliga e mantém o mais recente primeiro", () => {
   assert.deepEqual(f, ["011002", "200009"]);
   assert.deepEqual(alternarFavorito(f, "200009"), ["011002"]);
   assert.equal(alternarFavorito(["a", "b"], "c", 2).length, 2);
+});
+
+test("histórico: mais recente primeiro, sem repetidos, substitui enquanto digita", () => {
+  const e = (chave, grupo, em) => ({ chave, grupo, em });
+  let h = registrarHistorico([], e("a|10", "a", 0));
+  h = registrarHistorico(h, e("a|100", "a", 3000));          // ainda digitando: substitui
+  assert.deepEqual(h.map((x) => x.chave), ["a|100"]);
+  h = registrarHistorico(h, e("b|50", "b", 20000));
+  h = registrarHistorico(h, e("a|100", "a", 60000));         // repetido: sobe para o topo
+  assert.deepEqual(h.map((x) => x.chave), ["a|100", "b|50"]);
+  h = registrarHistorico(h, e("a|200", "a", 90000));         // mesmo item, mais tarde: nova linha
+  assert.deepEqual(h.map((x) => x.chave), ["a|200", "a|100", "b|50"]);
+  let muitos = [];
+  for (let i = 0; i < 15; i++) muitos = registrarHistorico(muitos, e("x" + i, "g" + i, i * 1e5));
+  assert.equal(muitos.length, 10);
+  assert.equal(muitos[0].chave, "x14");
+});
+
+test("checklist por cliente: lê formato antigo e novo", () => {
+  assert.deepEqual(lerChecklistClientes(null), { atual: "", clientes: {} });
+  assert.deepEqual(lerChecklistClientes([true, false]), { atual: "", clientes: { "": [true, false] } });
+  assert.deepEqual(lerChecklistClientes([]), { atual: "", clientes: {} });
+  const novo = { atual: "Padaria", clientes: { Padaria: [true] } };
+  assert.deepEqual(lerChecklistClientes(novo), novo);
+  assert.deepEqual(lerChecklistClientes({ x: 1 }), { atual: "", clientes: {} });
 });

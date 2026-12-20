@@ -25,6 +25,7 @@
 </head>
 <body>
   <main id="app">
+    <p class="faixa-offline" id="aviso-offline" role="status" hidden>Sem internet — usando os dados guardados neste aparelho.</p>
 
     <!-- ===================== Tela inicial ===================== -->
     <section id="tela-inicio" class="tela" data-titulo="Reforma Contábil">
@@ -54,7 +55,12 @@
 
       <details class="bloco mais-opcoes" id="bloco-checklist">
         <summary><h2>Checklist da virada para 2027 <span class="contador-novos" id="checklist-progresso"></span></h2></summary>
-        <p class="ajuda">Marque o que já foi feito com cada cliente. Fica guardado só neste aparelho.</p>
+        <p class="ajuda">Digite o nome do cliente e marque o que já foi feito. Cada cliente tem a sua lista, guardada só neste aparelho.</p>
+        <div class="campo campo-compacto">
+          <label for="checklist-cliente">Cliente</label>
+          <input id="checklist-cliente" type="text" autocomplete="off" maxlength="60" placeholder="Nome do cliente">
+        </div>
+        <div class="lista-clientes" id="checklist-clientes"></div>
         <ul class="checklist" id="inicio-checklist"></ul>
         <div class="acoes">
           <button type="button" class="botao" id="checklist-copiar">Copiar</button>
@@ -121,6 +127,11 @@
         <p class="erro-campo" id="preco-erro" hidden>Digite só números, ex.: 1.234,56</p>
       </div>
 
+      <div class="campo">
+        <label for="preco-item">Produto ou serviço <span class="rotulo-extra">(opcional)</span></label>
+        <input id="preco-item" type="text" autocomplete="off" maxlength="80" placeholder="Ex.: Consulta, Corte de cabelo, Parafuso">
+      </div>
+
       <fieldset class="campo alternar">
         <legend>Regime atual</legend>
         <div class="alternar-botoes">
@@ -171,6 +182,13 @@
         <button type="button" class="botao" data-acao="whatsapp">WhatsApp</button>
         <button type="button" class="botao" data-acao="pdf">PDF</button>
       </div>
+
+      <section class="bloco" id="preco-historico-bloco" aria-labelledby="titulo-historico" hidden>
+        <h2 id="titulo-historico">Últimos cálculos</h2>
+        <p class="ajuda">Toque para abrir de novo. Fica guardado só neste aparelho.</p>
+        <ul class="lista-historico" id="preco-historico"></ul>
+        <button type="button" class="botao botao-largo" id="preco-historico-limpar">Limpar histórico</button>
+      </section>
 
       <footer class="rodape"><span data-versao-regras></span></footer>
     </section>

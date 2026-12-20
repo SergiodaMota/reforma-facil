@@ -31,6 +31,14 @@ Quatro ferramentas:
 
 **Letra maior:** o botão "A+ Letra" aumenta o texto em todo o app e fica lembrado no aparelho.
 
+**Histórico do Preço novo:** os últimos 10 cálculos ficam guardados no aparelho, com o nome do produto ou serviço (campo opcional). Tocar reabre o cálculo.
+
+**Checklist por cliente:** cada nome de cliente tem a sua lista e o seu progresso.
+
+**Notícia no WhatsApp:** cada novidade oficial tem o link "Enviar no WhatsApp".
+
+**Sem internet:** uma faixa avisa quando o aparelho está sem conexão; o app segue funcionando com os dados guardados.
+
 E mais: **Planilha completa da reforma** — um botão na tela inicial busca os dados oficiais mais recentes (coletados de hora em hora pelo robô na Receita, na Fazenda e no Senado) e baixa um Excel (.xlsx) com abas: Resumo, Alíquotas, Prazos, Novidades (com link), Códigos cClassTrib (com filtro) e Links oficiais. Montado no próprio aparelho, sem biblioteca e sem servidor (`planilha.js`).
 
 **Grátis:** a tela inicial (próximos prazos, novidades oficiais da reforma atualizadas sozinhas e links oficiais). **Plano Profissional (Pix):** as 4 ferramentas e a planilha completa — R$ 19,90/mês ou R$ 202,98/ano (15% de desconto). A cobrança só liga quando a chave Pix é preenchida no `config.js`; até lá, tudo é grátis.

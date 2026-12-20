@@ -6,7 +6,7 @@ import {
   formatarPercentualComSinal, calcularPrecoNovo, lerListaEstoque,
   calcularCreditoEstoque, buscarCodigos, normalizarTexto, descreverReducao,
   lerListaPrecos, calcularListaPrecos, valorParcela, montarPixCopiaECola, normalizarChavePix, montarAgendaIcs, marcarNovidades,
-  avisoVencimento, alternarFavorito
+  avisoVencimento, alternarFavorito, registrarHistorico, lerChecklistClientes
 } from "./calculos.js";
 import { verificarLicenca, gerarLicenca } from "./licenca.js";
 import { montarAbasReforma, montarXlsx } from "./planilha.js";
@@ -289,6 +289,72 @@ function controleReducao(raiz, aoMudar) {
   let regime = "real";
   let ultimo = null; // último resultado válido
   const reducao = controleReducao($('[data-reducao="preco"]'), () => atualizar());
+  const inItem = $("#preco-item");
+
+  // Histórico dos últimos cálculos (gravado 1,5 s depois de parar de digitar)
+  const CHAVE_HISTORICO = "reformaFacil.historicoPreco.v1";
+  let historico = armazenamento.ler(CHAVE_HISTORICO);
+  if (!Array.isArray(historico)) historico = [];
+  let espera = null;
+
+  function agendarHistorico() {
+    clearTimeout(espera);
+    espera = setTimeout(gravarHistorico, 1500);
+  }
+
+  function gravarHistorico() {
+    const r = ultimo;
+    if (!r || !(r.precoAtual > 0)) return;
+    const red = reducao.estado();
+    const grupo = [normalizarTexto(r.item), r.regime, inPers.value.trim(), red.cbs, red.ibs].join("|");
+    historico = registrarHistorico(historico, {
+      chave: grupo + "|" + r.precoAtual,
+      grupo,
+      em: Date.now(),
+      item: r.item,
+      texto: inPreco.value.trim(),
+      pers: inPers.value.trim(),
+      regime: r.regime,
+      reducao: red,
+      precoAtual: r.precoAtual,
+      precoNovo: r.precoNovo,
+      descReducao: r.textoReducao,
+    });
+    armazenamento.gravar(CHAVE_HISTORICO, historico);
+    desenharHistorico();
+  }
+
+  function desenharHistorico() {
+    $("#preco-historico-bloco").hidden = historico.length === 0;
+    $("#preco-historico").innerHTML = historico.map((e, i) => `<li><button type="button" data-historico="${i}">
+      <span class="hist-titulo">${esc(e.item || "Sem descrição")}</span>
+      <span class="hist-valores">${esc(formatarMoeda(e.precoAtual))} → <strong>${esc(formatarMoeda(e.precoNovo))}</strong></span>
+      <span class="hist-meta">${esc(NOMES_REGIME[e.regime] || "")}${e.descReducao ? " · " + esc(e.descReducao) : ""}${e.pers ? " · PIS/Cofins " + esc(e.pers) + "%" : ""}</span>
+    </button></li>`).join("");
+  }
+
+  $("#preco-historico").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-historico]");
+    if (!b) return;
+    const e = historico[Number(b.dataset.historico)];
+    if (!e) return;
+    inItem.value = e.item || "";
+    inPreco.value = e.texto;
+    inPers.value = e.pers || "";
+    if (e.pers) $("#tela-preco details.mais-opcoes").open = true;
+    regime = e.regime;
+    botoesRegime.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.regime === regime)));
+    atualizarAjuda();
+    reducao.definir(e.reducao || { cbs: 0, ibs: 0 }, false);
+    atualizar();
+    clearTimeout(espera);
+    $("#preco-novo").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("#preco-historico-limpar").addEventListener("click", () => {
+    historico = [];
+    armazenamento.apagar(CHAVE_HISTORICO);
+    desenharHistorico();
+  });
 
   function aliquotaPersonalizada() {
     const txt = inPers.value.trim();
@@ -325,7 +391,9 @@ function controleReducao(raiz, aoMudar) {
     const r = calcularPrecoNovo(preco, regime, { pisCofins: pers, reducao: reducao.valor() });
     r.personalizado = pers !== undefined;
     r.textoReducao = reducao.descricao();
+    r.item = inItem.value.trim();
     ultimo = r;
+    agendarHistorico();
 
     $("#preco-novo").textContent = formatarMoeda(r.precoNovo);
     $("#preco-liquido").textContent = formatarMoeda(r.liquido);
@@ -353,6 +421,8 @@ function controleReducao(raiz, aoMudar) {
   }));
   inPreco.addEventListener("input", atualizar);
   inPers.addEventListener("input", atualizar);
+  inItem.addEventListener("input", atualizar);
+  desenharHistorico();
 
   telas.preco = {
     aoMostrar() {
@@ -365,6 +435,7 @@ function controleReducao(raiz, aoMudar) {
       const r = ultimo;
       if (!r) return "";
       return [
+        r.item ? `Produto/serviço: ${r.item}` : null,
         `Preço atual: ${formatarMoeda(r.precoAtual)} (${descricaoRegime(r)})`,
         `Preço novo com CBS/IBS: ${formatarMoeda(r.precoNovo)}`,
         r.textoReducao || null,
@@ -376,6 +447,7 @@ function controleReducao(raiz, aoMudar) {
       const r = ultimo;
       if (!r) return `<h1>Preço novo com CBS/IBS</h1><p>Nenhum preço informado.</p>${rodapeImpressao()}`;
       const linhas = [
+        ...(r.item ? [["Produto/serviço", r.item]] : []),
         ["Preço atual", formatarMoeda(r.precoAtual)],
         ["Regime atual", NOMES_REGIME[r.regime]],
         [`PIS/Cofins embutido${r.personalizado ? " (personalizado)" : ""}`, formatarPercentual(r.aliqPisCofins)],
@@ -1186,7 +1258,7 @@ function mostrarPrazos() {
 function novidadeHtml(n) {
   return `<li>
     <a href="${esc(n.link)}" target="_blank" rel="noopener">${n.novo ? '<span class="selo-novo">Novo</span>' : ""}${n.importante ? '<span class="selo-atencao">Atenção</span>' : ""}${esc(n.titulo)}</a>
-    <span class="meta">${esc(dataBr(n.data))} · ${esc(n.fonte)}</span>
+    <span class="meta">${esc(dataBr(n.data))} · ${esc(n.fonte)} · <a class="enviar-novidade" href="https://wa.me/?text=${encodeURIComponent(n.titulo + "\n" + n.link)}" target="_blank" rel="noopener">Enviar no WhatsApp</a></span>
   </li>`;
 }
 
@@ -1323,34 +1395,58 @@ const CHECKLIST = [
 ];
 const CHAVE_CHECKLIST = "reformaFacil.checklist2027.v1";
 
-function textoChecklist(marcados) {
-  return ["Checklist da virada para 2027 (Reforma Tributária)", "",
+function textoChecklist(marcados, cliente) {
+  return ["Checklist da virada para 2027 (Reforma Tributária)" + (cliente ? ` — ${cliente}` : ""), "",
     ...CHECKLIST.map((t, i) => `${marcados[i] ? "[x]" : "[ ]"} ${t}`)].join("\n");
 }
 
 (function checklist() {
-  let marcados = armazenamento.ler(CHAVE_CHECKLIST);
-  if (!Array.isArray(marcados)) marcados = [];
+  const estado = lerChecklistClientes(armazenamento.ler(CHAVE_CHECKLIST));
   const ul = $("#inicio-checklist");
+  const inCliente = $("#checklist-cliente");
+  inCliente.value = estado.atual;
+  const marcadosDe = (nome) => estado.clientes[nome] || [];
+  const feitos = (m) => CHECKLIST.filter((_, i) => m[i]).length;
+
+  function salvar() { armazenamento.gravar(CHAVE_CHECKLIST, estado); }
+
   function atualizar() {
-    const feitos = CHECKLIST.filter((_, i) => marcados[i]).length;
-    $("#checklist-progresso").textContent = `${feitos} de ${CHECKLIST.length}`;
-    $("#checklist-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(textoChecklist(marcados));
+    const m = marcadosDe(estado.atual);
+    $("#checklist-progresso").textContent = `${feitos(m)} de ${CHECKLIST.length}`;
+    $("#checklist-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(textoChecklist(m, estado.atual));
+    const nomes = Object.keys(estado.clientes).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    $("#checklist-clientes").innerHTML = nomes.map((n) => `<button type="button" class="chip" data-cliente="${esc(n)}" aria-pressed="${n === estado.atual}">${esc(n)} · ${feitos(estado.clientes[n])}/${CHECKLIST.length}</button>`).join("");
   }
   function desenhar() {
-    ul.innerHTML = CHECKLIST.map((t, i) => `<li><label><input type="checkbox" data-item="${i}"${marcados[i] ? " checked" : ""}> <span>${esc(t)}</span></label></li>`).join("");
+    const m = marcadosDe(estado.atual);
+    ul.innerHTML = CHECKLIST.map((t, i) => `<li><label><input type="checkbox" data-item="${i}"${m[i] ? " checked" : ""}> <span>${esc(t)}</span></label></li>`).join("");
     atualizar();
   }
+  inCliente.addEventListener("input", () => {
+    estado.atual = inCliente.value.trim();
+    salvar();
+    desenhar();
+  });
+  $("#checklist-clientes").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-cliente]");
+    if (!b) return;
+    estado.atual = b.dataset.cliente;
+    inCliente.value = estado.atual;
+    salvar();
+    desenhar();
+  });
   ul.addEventListener("change", (ev) => {
     const i = Number(ev.target.dataset.item);
-    marcados[i] = ev.target.checked;
-    armazenamento.gravar(CHAVE_CHECKLIST, marcados);
+    const m = [...marcadosDe(estado.atual)];
+    m[i] = ev.target.checked;
+    estado.clientes[estado.atual] = m;
+    salvar();
     atualizar();
   });
-  $("#checklist-copiar").addEventListener("click", (e) => copiarComFeedback(e.currentTarget, textoChecklist(marcados)));
+  $("#checklist-copiar").addEventListener("click", (e) => copiarComFeedback(e.currentTarget, textoChecklist(marcadosDe(estado.atual), estado.atual)));
   $("#checklist-limpar").addEventListener("click", () => {
-    marcados = [];
-    armazenamento.apagar(CHAVE_CHECKLIST);
+    delete estado.clientes[estado.atual];
+    salvar();
     desenhar();
   });
   desenhar();
@@ -1409,6 +1505,12 @@ function textoGlossario() {
   });
   window.addEventListener("appinstalled", () => { $("#bloco-instalar").hidden = true; });
 })();
+
+// Aviso quando o aparelho está sem internet (o app continua funcionando)
+function avisoInternet() { $("#aviso-offline").hidden = navigator.onLine !== false; }
+window.addEventListener("online", avisoInternet);
+window.addEventListener("offline", avisoInternet);
+avisoInternet();
 
 mostrarPrazos();
 mostrarLinks();

@@ -350,6 +350,25 @@ function trechosDaPalavra(p) {
   return s ? [p, ...s] : [p];
 }
 
+// Histórico de cálculos: o mais recente primeiro, sem repetidos (mesma `chave`).
+// Se a entrada anterior é do mesmo `grupo` e foi gravada há menos de `janelaMs`
+// (ainda digitando o valor), ela é substituída em vez de virar outra linha.
+export function registrarHistorico(lista, entrada, { limite = 10, janelaMs = 8000 } = {}) {
+  let atual = (Array.isArray(lista) ? lista : []).filter((e) => e && e.chave !== entrada.chave);
+  const anterior = atual[0];
+  if (anterior && anterior.grupo === entrada.grupo && entrada.em - anterior.em < janelaMs) atual = atual.slice(1);
+  return [entrada, ...atual].slice(0, limite);
+}
+
+// Checklist por cliente: aceita o formato antigo (lista de marcações) e o novo.
+export function lerChecklistClientes(salvo) {
+  if (Array.isArray(salvo)) return { atual: "", clientes: salvo.some(Boolean) ? { "": salvo } : {} };
+  if (salvo && typeof salvo === "object" && salvo.clientes && typeof salvo.clientes === "object") {
+    return { atual: typeof salvo.atual === "string" ? salvo.atual : "", clientes: { ...salvo.clientes } };
+  }
+  return { atual: "", clientes: {} };
+}
+
 // Aviso de renovação: null se falta mais que `antecedencia` dias (ou sem validade).
 // Datas no formato AAAA-MM-DD.
 export function avisoVencimento(validade, hojeIso, antecedencia = 10) {
