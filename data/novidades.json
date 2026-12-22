@@ -2,6 +2,13 @@
  "observacao": "Gerado por scripts/buscar-novidades.js — não edite.",
  "itens": [
   {
+   "titulo": "Áudio: Nova lei altera tributação de passagens aéreas e de projetos culturais",
+   "link": "https://www12.senado.leg.br/noticias/audios/2026/12/lei-preserva-incentivos-fiscais-a-cultura-ao-audiovisual-e-ao-esporte",
+   "data": "2026-12-22",
+   "fonte": "Senado",
+   "importante": false
+  },
+  {
    "titulo": "Fazenda, AGU e Comitê Gestor do IBS acolhem pedidos de setores econômicos para propor ao STF a prorrogação do início da Reforma Tributária",
    "link": "https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/fazenda-agu-e-o-comite-gestor-do-ibs-acolhem-pedidos-de-setores-economicos-para-propor-ao-STF-prorrogacao-inicio-da-reforma-tributaria",
    "data": "2026-12-19",
