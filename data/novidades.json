@@ -2,6 +2,20 @@
  "observacao": "Gerado por scripts/buscar-novidades.js — não edite.",
  "itens": [
   {
+   "titulo": "PGFN reafirma segurança jurídica e pleno cumprimento da decisão do STF sobre o cronograma da Reforma Tributária do Consumo",
+   "link": "https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-a-imprensa/2026/dezembro/pgfn-reafirma-seguranca-juridica-e-pleno-cumprimento-da-decisao-do-stf-sobre-o-cronograma-da-reforma-tributaria-do-consumo",
+   "data": "2026-12-23",
+   "fonte": "Ministério da Fazenda",
+   "importante": false
+  },
+  {
+   "titulo": "Comitê Gestor do IBS e Receita Federal emitem comunicado conjunto sobre adiamento da Reforma Tributária",
+   "link": "https://www.gov.br/fazenda/pt-br/canais_atendimento/imprensa/notas-conjuntas/comite-gestor-do-IBS-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria",
+   "data": "2026-12-23",
+   "fonte": "Ministério da Fazenda",
+   "importante": true
+  },
+  {
    "titulo": "Áudio: Nova lei altera tributação de passagens aéreas e de projetos culturais",
    "link": "https://www12.senado.leg.br/noticias/audios/2026/12/lei-preserva-incentivos-fiscais-a-cultura-ao-audiovisual-e-ao-esporte",
    "data": "2026-12-22",
