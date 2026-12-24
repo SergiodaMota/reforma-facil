@@ -1,8 +1,22 @@
 {
  "observacao": "Gerado por scripts/vigiar-notas-tecnicas.js — não edite.",
  "url": "https://www.nfe.fazenda.gov.br/portal/listaConteudo.aspx?tipoConteudo=04BIflQt1aY=",
- "conferidoEm": "2026-12-20",
+ "conferidoEm": "2026-12-24",
  "itens": [
+  {
+   "titulo": "Nota Técnica 2026.007 v1.12",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=nr7t7tVofDY=",
+   "codigo": "2026.007 v1.12",
+   "data": "2026-12-23",
+   "vistaEm": "2026-12-24"
+  },
+  {
+   "titulo": "Nota Técnica 2026.012 v1.00",
+   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=90Ia5C7KrH0=",
+   "codigo": "2026.012 v1.00",
+   "data": "2026-12-23",
+   "vistaEm": "2026-12-24"
+  },
   {
    "titulo": "Nota Técnica 2026.013 v.1.00",
    "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=BEIigWk%20JUg=",
@@ -50,13 +64,6 @@
    "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=zSgnErINMF8=",
    "codigo": "2026.005 v1.01",
    "data": "2026-12-02",
-   "vistaEm": ""
-  },
-  {
-   "titulo": "Nota Técnica 2026.007 v1.11",
-   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=HXzgTeht%205Q=",
-   "codigo": "2026.007 v1.11",
-   "data": "2026-10-30",
    "vistaEm": ""
   },
   {
@@ -414,13 +421,6 @@
    "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=ycHRQDy%20lb8=",
    "codigo": "2014.004 v1.10",
    "data": "2014-08-11",
-   "vistaEm": ""
-  },
-  {
-   "titulo": "Nota Técnica 2013.008",
-   "link": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=gfp9WZDzUcI=",
-   "codigo": "2013.008",
-   "data": "2013-12-12",
    "vistaEm": ""
   }
  ]
