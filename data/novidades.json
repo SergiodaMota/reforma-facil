@@ -2,6 +2,13 @@
  "observacao": "Gerado por scripts/buscar-novidades.js — não edite.",
  "itens": [
   {
+   "titulo": "Tesouro Nacional divulga 9ª edição do Relatório de Projeções Fiscais",
+   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/tesouro-nacional-divulga-9a-edicao-do-relatorio-de-projecoes-fiscais",
+   "data": "2026-12-28",
+   "fonte": "Ministério da Fazenda",
+   "importante": false
+  },
+  {
    "titulo": "Receita Federal abre canal para receber manifestações técnicas de conformidade no âmbito do PNCT 2027",
    "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-abre-canal-para-receber-manifestacoes-tecnicas-de-conformidade-no-ambito-do-pnct-2027",
    "data": "2026-12-24",
