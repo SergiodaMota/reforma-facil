@@ -2,6 +2,13 @@
  "observacao": "Gerado por scripts/buscar-novidades.js — não edite.",
  "itens": [
   {
+   "titulo": "Como a CBS vai impactar o cidadão em 2027?",
+   "link": "https://www12.senado.leg.br/noticias/materias/2026/12/29/como-a-cbs-vai-impactar-o-cidadao-em-2027",
+   "data": "2026-12-29",
+   "fonte": "Senado",
+   "importante": false
+  },
+  {
    "titulo": "Tesouro Nacional divulga 9ª edição do Relatório de Projeções Fiscais",
    "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/tesouro-nacional-divulga-9a-edicao-do-relatorio-de-projecoes-fiscais",
    "data": "2026-12-28",
