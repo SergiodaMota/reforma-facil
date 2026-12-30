@@ -2,6 +2,13 @@
  "observacao": "Gerado por scripts/buscar-novidades.js — não edite.",
  "itens": [
   {
+   "titulo": "Receita Federal e CFC disponibilizam Perguntas e Respostas sobre a Reforma Tributária com apoio de inteligência artificial",
+   "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/receita-federal-e-cfc-disponibilizam-perguntas-e-respostas-sobre-a-reforma-tributaria-com-apoio-de-inteligencia-artificial",
+   "data": "2026-12-30",
+   "fonte": "Receita Federal",
+   "importante": false
+  },
+  {
    "titulo": "Simples Nacional: mudanças na tributação decorrentes da Reforma Tributária ficam para março de 2027",
    "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027",
    "data": "2026-12-30",
@@ -14,6 +21,13 @@
    "data": "2026-12-30",
    "fonte": "Receita Federal",
    "importante": true
+  },
+  {
+   "titulo": "Receita Federal e Comitê Gestor do IBS anunciam implementação gradual do split payment a partir de 2027",
+   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-do-ibs-anunciam-implementacao-gradual-do-split-payment-a-partir-de-2027",
+   "data": "2026-12-30",
+   "fonte": "Ministério da Fazenda",
+   "importante": false
   },
   {
    "titulo": "Receita Federal orienta empresas exportadoras sobre habilitação para suspensão do IBS e da CBS",
@@ -194,20 +208,6 @@
    "titulo": "Reforma Tributária do Consumo: Ambiente Beta da CBS será fechado a partir de 14 de dezembro para preparar entrada em produção",
    "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/reforma-tributaria-do-consumo-ambiente-beta-da-cbs-sera-fechado-a-partir-de-14-de-dezembro-para-preparar-entrada-em-producao",
    "data": "2026-12-11",
-   "fonte": "Receita Federal",
-   "importante": false
-  },
-  {
-   "titulo": "Receita Federal libera novas APIs para consulta de dados e emissão de DARF relativas a apuração da CBS",
-   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-libera-novas-apis-para-consulta-de-dados-e-emissao-de-darf-relativas-a-apuracao-da-cbs",
-   "data": "2026-12-11",
-   "fonte": "Ministério da Fazenda",
-   "importante": false
-  },
-  {
-   "titulo": "Nota fiscal de serviço nacional ganha novo modelo em dezembro com regras da reforma tributária",
-   "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/nota-fiscal-de-servico-nacional-ganha-novo-modelo-em-dezembro-com-regras-da-reforma-tributaria",
-   "data": "2026-12-07",
    "fonte": "Receita Federal",
    "importante": false
   }
