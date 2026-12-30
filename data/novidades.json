@@ -2,6 +2,13 @@
  "observacao": "Gerado por scripts/buscar-novidades.js — não edite.",
  "itens": [
   {
+   "titulo": "Receita Federal e Comitê Gestor do IBS prorrogam programa que protege e orienta contribuintes na adaptação à Reforma Tributária",
+   "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-do-ibs-prorrogam-programa-que-protege-e-orienta-contribuintes-na-adaptacao-a-reforma-tributaria",
+   "data": "2026-12-30",
+   "fonte": "Receita Federal",
+   "importante": true
+  },
+  {
    "titulo": "Receita Federal orienta empresas exportadoras sobre habilitação para suspensão do IBS e da CBS",
    "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-orienta-empresas-exportadoras-sobre-habilitacao-para-suspensao-do-ibs-e-da-cbs",
    "data": "2026-12-29",
@@ -203,13 +210,6 @@
    "data": "2026-12-04",
    "fonte": "Receita Federal",
    "importante": false
-  },
-  {
-   "titulo": "Receita Federal e Comitê Gestor do IBS prorrogam até 15 de dezembro prazo para opção de cooperativas pelo regime específico do IBS e da CBS",
-   "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-do-ibs-prorrogam-ate-15-de-dezembro-prazo-para-opcao-de-cooperativas-pelo-regime-especifico-do-ibs-e-da-cbs",
-   "data": "2026-12-03",
-   "fonte": "Receita Federal",
-   "importante": true
   }
  ]
 }
