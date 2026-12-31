@@ -2,27 +2,6 @@
  "observacao": "Gerado por scripts/buscar-novidades.js — não edite.",
  "itens": [
   {
-   "titulo": "Mudanças na tributação do Simples Nacional são adiadas para março de 2027",
-   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/mudancas-na-tributacao-do-simples-nacional-sao-adiadas-para-marco-de-2027",
-   "data": "2026-12-30",
-   "fonte": "Ministério da Fazenda",
-   "importante": true
-  },
-  {
-   "titulo": "Receita Federal e Comitê Gestor do IBS anunciam implementação gradual do split payment a partir de 2027",
-   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-do-ibs-anunciam-implementacao-gradual-do-split-payment-a-partir-de-2027",
-   "data": "2026-12-30",
-   "fonte": "Ministério da Fazenda",
-   "importante": false
-  },
-  {
-   "titulo": "Receita Federal e Comitê Gestor do IBS prorrogam programa que protege e orienta contribuintes na adaptação à Reforma Tributária",
-   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-do-ibs-prorrogam-programa-que-protege-e-orienta-contribuintes-na-adaptacao-a-reforma-tributaria",
-   "data": "2026-12-30",
-   "fonte": "Ministério da Fazenda",
-   "importante": true
-  },
-  {
    "titulo": "Receita Federal e CFC disponibilizam Perguntas e Respostas sobre a Reforma Tributária com apoio de inteligência artificial",
    "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/receita-federal-e-cfc-disponibilizam-perguntas-e-respostas-sobre-a-reforma-tributaria-com-apoio-de-inteligencia-artificial",
    "data": "2026-12-30",
@@ -35,6 +14,27 @@
    "data": "2026-12-30",
    "fonte": "Receita Federal",
    "importante": false
+  },
+  {
+   "titulo": "Receita Federal e Comitê Gestor do IBS prorrogam programa que protege e orienta contribuintes na adaptação à Reforma Tributária",
+   "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-do-ibs-prorrogam-programa-que-protege-e-orienta-contribuintes-na-adaptacao-a-reforma-tributaria",
+   "data": "2026-12-30",
+   "fonte": "Receita Federal",
+   "importante": true
+  },
+  {
+   "titulo": "Receita Federal e Comitê Gestor do IBS anunciam implementação gradual do split payment a partir de 2027",
+   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-do-ibs-anunciam-implementacao-gradual-do-split-payment-a-partir-de-2027",
+   "data": "2026-12-30",
+   "fonte": "Ministério da Fazenda",
+   "importante": false
+  },
+  {
+   "titulo": "Mudanças na tributação do Simples Nacional são adiadas para março de 2027",
+   "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/mudancas-na-tributacao-do-simples-nacional-sao-adiadas-para-marco-de-2027",
+   "data": "2026-12-30",
+   "fonte": "Ministério da Fazenda",
+   "importante": true
   },
   {
    "titulo": "Receita Federal orienta empresas exportadoras sobre habilitação para suspensão do IBS e da CBS",
@@ -121,6 +121,13 @@
    "importante": false
   },
   {
+   "titulo": "Portal Tributação sobre o Consumo fica temporariamente indisponível, mas acesso ao sistema de opção pelo regime regular permanece disponível",
+   "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/portal-tributacao-sobre-o-consumo-fica-temporariamente-indisponivel-mas-acesso-ao-sistema-de-opcao-pelo-regime-regular-permanece-disponivel",
+   "data": "2026-12-16",
+   "fonte": "Receita Federal",
+   "importante": false
+  },
+  {
    "titulo": "Prazo para conferir e informar receitas anteriores para o Simples Nacional termina no domingo (20/12)",
    "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/prazo-para-conferir-e-informar-receitas-anteriores-para-o-simples-nacional-termina-no-domingo-20-12",
    "data": "2026-12-16",
@@ -139,13 +146,6 @@
    "link": "https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/dezembro/receita-federal-e-comite-gestor-ampliam-prazo-para-pagar-cbs-e-ibs-de-janeiro-a-outubro-de-2027",
    "data": "2026-12-16",
    "fonte": "Ministério da Fazenda",
-   "importante": false
-  },
-  {
-   "titulo": "Portal Tributação sobre o Consumo fica temporariamente indisponível, mas acesso ao sistema de opção pelo regime regular permanece disponível",
-   "link": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/portal-tributacao-sobre-o-consumo-fica-temporariamente-indisponivel-mas-acesso-ao-sistema-de-opcao-pelo-regime-regular-permanece-disponivel",
-   "data": "2026-12-16",
-   "fonte": "Receita Federal",
    "importante": false
   },
   {
